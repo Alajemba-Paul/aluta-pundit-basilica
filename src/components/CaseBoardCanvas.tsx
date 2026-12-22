@@ -105,12 +105,12 @@ function computeHomeView(vpW: number, vpH: number): ViewState {
     );
   }
   return computeFitView(
-    { x: 120, y: 50, w: 1350, h: 1020 },
+    { x: -24, y: -118, w: 1648, h: 1246 },
     vpW,
     vpH,
-    56,
     46,
     24,
+    20,
   );
 }
 
@@ -599,18 +599,40 @@ export function CaseBoardCanvas({
           onDismissSpotlight();
         }
       }}
-      className="case-board-surface relative h-full w-full cursor-grab overflow-hidden touch-none active:cursor-grabbing"
+      className="relative h-full w-full cursor-grab overflow-hidden bg-[#070707] touch-none active:cursor-grabbing"
+      style={{
+        backgroundImage:
+          'radial-gradient(rgba(255,255,255,0.018) 1px, transparent 1px)',
+        backgroundSize: '18px 18px',
+      }}
     >
       <div
         ref={boardRef}
-        className="absolute left-0 top-0"
+        className="case-board-surface absolute left-0 top-0 border-[14px] border-[#1A1614]"
         style={{
           width: `${BOARD_SIZE.width}px`,
           height: `${BOARD_SIZE.height}px`,
           transformOrigin: '0 0',
           willChange: 'transform',
+          boxShadow:
+            'inset 0 0 46px rgba(0, 0, 0, 0.85), 0 32px 90px rgba(0, 0, 0, 0.94), 0 0 0 1px rgba(255, 255, 255, 0.05)',
         }}
       >
+        {/* Overhead hanging wire & tungsten bulb fixture centered above the top edge */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute left-1/2 -top-[132px] z-30 flex -translate-x-1/2 flex-col items-center"
+        >
+          <span className="h-[92px] w-[2px] bg-[#1F1C19]" />
+          <span className="h-3.5 w-4 rounded-t-[2px] border border-[#322C26] bg-[#181512]" />
+          <span
+            className="h-6 w-5 rounded-full border border-[#FDE68A]/70 bg-[#FEF3C7]"
+            style={{
+              boxShadow:
+                '0 0 18px rgba(253, 230, 138, 0.78), 0 0 58px rgba(245, 158, 11, 0.45), 0 26px 120px rgba(253, 224, 150, 0.28)',
+            }}
+          />
+        </div>
         {/* Subtle chalk/ink zone headers on the slate board */}
         <svg
           width={BOARD_SIZE.width}
@@ -799,7 +821,7 @@ export function CaseBoardCanvas({
                 transform: isSelected
                   ? 'rotate(0deg) scale(1.04)'
                   : isHovered
-                    ? `rotate(${pin.tilt * 0.4}deg) translateY(-3px)`
+                    ? `rotate(${pin.tilt * 0.4}deg) translateY(-4px) scale(1.015)`
                     : `rotate(${pin.tilt}deg)`,
                 opacity: isSpotlightMode && !isSelected ? 0.16 : 1,
                 boxShadow: isSelected

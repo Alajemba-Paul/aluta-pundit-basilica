@@ -218,7 +218,7 @@ export function GuestbookSheet({
       {/* Header rule */}
       <div className="flex items-baseline justify-between border-b border-[#1B140E]/15 px-3 py-2">
         <h3 className="font-display text-[12px] font-semibold tracking-[0.06em] text-[#1B140E]">
-          Guestbook
+          I Was Here
         </h3>
         <span className="text-[10px] text-[#5C4E3F] tabular-nums">
           {usingLocal ? 'Preview sheet' : `${entries.length} signed`}

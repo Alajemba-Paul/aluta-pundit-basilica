@@ -186,7 +186,7 @@ export function ListView({ onSelectExhibit, onToast }: ListViewProps) {
           <div className="flex items-baseline gap-2 border-b border-[rgba(244,239,230,0.1)] pb-2">
             <span className="font-mono text-[11px] text-[#4ADE80]/80">05</span>
             <h2 className="font-display text-sm font-semibold tracking-[0.08em] text-[#F4EFE6]">
-              Guestbook
+              I Was Here
             </h2>
           </div>
           <GuestbookSheet variant="list" onToast={onToast} />

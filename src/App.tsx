@@ -8,13 +8,19 @@ import {
   type ExhibitCategory,
 } from './data/museumData';
 import { AsciiTerminal } from './components/AsciiTerminal';
+import { BioTerminal } from './components/BioTerminal';
 import { CaseBoardCanvas } from './components/CaseBoardCanvas';
 import { ContactDrawer } from './components/ContactDrawer';
+import { EvidencePuzzle } from './components/EvidencePuzzle';
 import { Lightbox } from './components/Lightbox';
 import { ListView } from './components/ListView';
 import { Toast } from './components/Toast';
 import { usePrefersReducedMotion } from './hooks/usePreferences';
-import { playLightSwitch, playPaperRustle } from './utils/soundEffects';
+import {
+  playLightSwitch,
+  playPaperRustle,
+  setAmbientRoomTone,
+} from './utils/soundEffects';
 
 const STORYBOARD_MENU: { id: ExhibitCategory; label: string }[] = [
   { id: 'projects', label: 'Projects' },
@@ -26,15 +32,17 @@ const STORYBOARD_MENU: { id: ExhibitCategory; label: string }[] = [
 export default function App() {
   const reducedMotion = usePrefersReducedMotion();
 
-  // Dark room -> tungsten bulb ignition (auto-ignites after 2.5s or on tap)
   const [lit, setLit] = useState(() => reducedMotion);
   const [soundEnabled, setSoundEnabled] = useState(false);
+  const [isTyping, setIsTyping] = useState(false);
 
   const [viewMode, setViewMode] = useState<'board' | 'dossier'>('board');
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
   const [selectedExhibit, setSelectedExhibit] = useState<Exhibit | null>(null);
+  const [bioOpen, setBioOpen] = useState(false);
+  const [puzzleOpen, setPuzzleOpen] = useState(false);
   const [contactOpen, setContactOpen] = useState(false);
   const [lightbox, setLightbox] = useState<{ src: string; caption?: string } | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -45,7 +53,6 @@ export default function App() {
     nonce: number;
   }>({ target: 'home', nonce: 0 });
 
-  // Live Storyboard Mode
   const [storyboard, setStoryboard] = useState<{
     category: ExhibitCategory;
     index: number;
@@ -55,6 +62,12 @@ export default function App() {
     if (!storyboard) return [];
     return EXHIBITS.filter((e) => e.wing === storyboard.category);
   }, [storyboard]);
+
+  // Ambient low room hum ducks automatically during storyboard or terminal typing
+  useEffect(() => {
+    const ducked = isTyping || storyboard !== null || bioOpen;
+    setAmbientRoomTone(soundEnabled && lit, ducked);
+  }, [soundEnabled, lit, isTyping, storyboard, bioOpen]);
 
   const showToast = useCallback((message: string) => {
     setToastMessage(message);
@@ -84,10 +97,10 @@ export default function App() {
   useEffect(() => {
     return () => {
       if (toastTimerRef.current !== null) window.clearTimeout(toastTimerRef.current);
+      setAmbientRoomTone(false, false);
     };
   }, []);
 
-  // Close [ CASE FILES ] dropdown on outside click / Escape
   useEffect(() => {
     if (!menuOpen) return;
     const onPointer = (e: MouseEvent) => {
@@ -110,6 +123,8 @@ export default function App() {
     (exhibit: Exhibit, keepStoryboard = false) => {
       playPaperRustle(soundEnabled);
       setContactOpen(false);
+      setBioOpen(false);
+      setPuzzleOpen(false);
       setSelectedExhibit(exhibit);
       if (!keepStoryboard) setStoryboard(null);
       setFocusRequest((prev) => ({ target: exhibit.id, nonce: prev.nonce + 1 }));
@@ -120,11 +135,15 @@ export default function App() {
   const dismissSpotlight = useCallback(() => {
     setSelectedExhibit(null);
     setStoryboard(null);
+    setIsTyping(false);
     setFocusRequest((prev) => ({ target: 'home', nonce: prev.nonce + 1 }));
   }, []);
 
   const startStoryboard = (category: ExhibitCategory) => {
     setMenuOpen(false);
+    setBioOpen(false);
+    setPuzzleOpen(false);
+    setContactOpen(false);
     if (viewMode === 'dossier') {
       document.getElementById(`dossier-${category}`)?.scrollIntoView({ behavior: 'smooth' });
       return;
@@ -154,7 +173,6 @@ export default function App() {
   return (
     <MotionConfig reducedMotion="user">
       <div className="relative h-[100dvh] w-full overflow-hidden bg-black text-[#F4EFE6]">
-        {/* Main illuminated experience (behind the dark room overlay until ignition) */}
         <div
           className={[
             'h-full w-full',
@@ -181,7 +199,6 @@ export default function App() {
 
           {/* Minimal Top Controls — NO bottom dock */}
           <header className="safe-top pointer-events-none fixed inset-x-0 top-0 z-40 flex items-start justify-between px-3 sm:px-5">
-            {/* [ CASE FILES ] trigger + dropdown */}
             <div ref={menuRef} className="pointer-events-auto relative">
               <button
                 type="button"
@@ -204,6 +221,23 @@ export default function App() {
                     style={{ transformOrigin: 'top left' }}
                     className="crt-terminal mt-2 w-56 overflow-hidden py-1 font-mono text-[11.5px]"
                   >
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setMenuOpen(false);
+                        setSelectedExhibit(null);
+                        setStoryboard(null);
+                        setContactOpen(false);
+                        setPuzzleOpen(false);
+                        playPaperRustle(soundEnabled);
+                        setBioOpen(true);
+                      }}
+                      className="menu-item-hover flex w-full items-center justify-between px-3 py-2 text-left text-[#4ADE80]"
+                    >
+                      <span>Bio</span>
+                    </button>
+
                     {STORYBOARD_MENU.map((item) => (
                       <button
                         key={item.id}
@@ -227,6 +261,8 @@ export default function App() {
                         setSelectedExhibit(null);
                         setStoryboard(null);
                         setContactOpen(false);
+                        setBioOpen(false);
+                        setPuzzleOpen(false);
                         if (viewMode === 'dossier') {
                           document
                             .getElementById('dossier-guestbook')
@@ -240,7 +276,7 @@ export default function App() {
                       }}
                       className="menu-item-hover flex w-full items-center justify-between px-3 py-2 text-left text-[#4ADE80]"
                     >
-                      <span>Guestbook</span>
+                      <span>I Was Here</span>
                     </button>
 
                     <button
@@ -248,6 +284,8 @@ export default function App() {
                       role="menuitem"
                       onClick={() => {
                         setMenuOpen(false);
+                        setBioOpen(false);
+                        setPuzzleOpen(false);
                         if (viewMode === 'dossier') {
                           document
                             .getElementById('dossier-contact')
@@ -263,6 +301,24 @@ export default function App() {
                       <span>Contact</span>
                     </button>
 
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setMenuOpen(false);
+                        setSelectedExhibit(null);
+                        setStoryboard(null);
+                        setBioOpen(false);
+                        setContactOpen(false);
+                        playPaperRustle(soundEnabled);
+                        setPuzzleOpen(true);
+                      }}
+                      className="menu-item-hover flex w-full items-center justify-between px-3 py-2 text-left text-[#4ADE80]"
+                    >
+                      <span>Evidence Puzzle</span>
+                      <span className="text-[9.5px] text-[#22C55E]/70">4×4</span>
+                    </button>
+
                     <div className="my-1 border-t border-[rgba(74,222,128,0.22)]" />
 
                     <button
@@ -272,6 +328,8 @@ export default function App() {
                         setMenuOpen(false);
                         setSelectedExhibit(null);
                         setStoryboard(null);
+                        setBioOpen(false);
+                        setPuzzleOpen(false);
                         setContactOpen(false);
                         setViewMode((m) => (m === 'board' ? 'dossier' : 'board'));
                       }}
@@ -286,7 +344,6 @@ export default function App() {
               </AnimatePresence>
             </div>
 
-            {/* Brand mark (desktop) + optional muted-by-default sound toggle */}
             <div className="pointer-events-auto flex items-center gap-2">
               <span className="hidden rounded-[2px] border border-[rgba(244,239,230,0.12)] bg-[#0A0908]/90 px-2.5 py-1.5 font-mono text-[10px] tracking-[0.08em] text-[#C5BAA8] sm:inline-block">
                 {IDENTITY.brand.toUpperCase()}
@@ -312,18 +369,17 @@ export default function App() {
             </div>
           </header>
 
-          {/* Phosphor-green ASCII Terminal when an exhibit is spotlighted */}
           {selectedExhibit && (
             <AsciiTerminal
               exhibit={selectedExhibit}
               soundEnabled={soundEnabled}
               storyboardActive={storyboard !== null}
+              onTypingChange={setIsTyping}
               onClose={dismissSpotlight}
               onOpenLightbox={(src, caption) => setLightbox({ src, caption })}
             />
           )}
 
-          {/* Minimal Live Storyboard bar (only visible while stepping through a category) */}
           {storyboard && storyboardItems.length > 0 && (
             <div className="safe-bottom pointer-events-none fixed inset-x-0 bottom-0 z-[55] flex justify-center px-3">
               <div className="crt-terminal pointer-events-auto flex items-center gap-2 px-2.5 py-1.5 font-mono text-[10.5px] sm:gap-3 sm:px-3.5">
@@ -355,6 +411,19 @@ export default function App() {
             </div>
           )}
 
+          <BioTerminal
+            open={bioOpen}
+            soundEnabled={soundEnabled}
+            onTypingChange={setIsTyping}
+            onClose={() => setBioOpen(false)}
+          />
+
+          <EvidencePuzzle
+            open={puzzleOpen}
+            onClose={() => setPuzzleOpen(false)}
+            onToast={showToast}
+          />
+
           <ContactDrawer
             open={contactOpen}
             onClose={() => setContactOpen(false)}
@@ -365,7 +434,7 @@ export default function App() {
           <Toast message={toastMessage} />
         </div>
 
-        {/* Pure black dark-room opening overlay (tap anywhere or auto-ignites at 2.5s) */}
+        {/* Pure black dark-room opening overlay */}
         {!lit && (
           <button
             type="button"

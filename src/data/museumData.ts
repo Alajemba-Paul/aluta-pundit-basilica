@@ -86,6 +86,13 @@ export interface GuestbookEntry {
   created_at: string;
 }
 
+export interface PuzzleScore {
+  id: number | string;
+  name: string;
+  solve_ms: number;
+  created_at: string;
+}
+
 export const BOARD_SIZE = {
   width: 1600,
   height: 1100,
@@ -124,6 +131,13 @@ export const IDENTITY = {
   ],
 };
 
+export const BIO_PARAGRAPHS: string[] = [
+  'Paul Uzochukwu Alajemba (Paul The Pundit) is a software engineer, Web3 builder, and researcher based in Owerri, Imo State, Nigeria.',
+  "His path into software started back in JSS3 with a genuine desire to help bridge Africa's digital divide. In his freshman year at university, trying to earn a living for himself led him straight into Web3—where he has stayed ever since, building prediction market perps on Solana, leading research, and running the FUTO Blockchain Club.",
+  'Across engineering, campus governance, and sports media, the same thread runs through everything he does: researching real problems, ideating practical solutions at scale, and actually enjoying the process. Today, he is focused on gaining the industry experience needed to take Graben Labs to its next phase.',
+  'Off the keyboard, you will usually find him talking football, playing chess, or trying to stay unbeaten in Scrabble.',
+];
+
 export const EXHIBITS: Exhibit[] = [
   // ── PROJECTS ──────────────────────────────────────────────────────────────
   {
@@ -156,6 +170,7 @@ export const EXHIBITS: Exhibit[] = [
     ],
     links: [{ label: 'Visit moxie.markets', url: 'https://moxie.markets' }],
     wireframeSrc: '/media/moxie-mark.svg',
+    image: '/media/moxie-mark.svg',
     pin: { x: 500, y: 90, w: 250, tilt: 1.5, paperKind: 'manila', pinColor: 'crimson' },
   },
   {
@@ -170,6 +185,7 @@ export const EXHIBITS: Exhibit[] = [
     ],
     links: [{ label: 'Visit Percorium', url: 'https://percorium.vercel.app' }],
     wireframeSrc: '/media/percorium-mark.svg',
+    image: '/media/percorium-mark.svg',
     pin: { x: 830, y: 90, w: 245, tilt: -1.6, paperKind: 'memo', pinColor: 'brass' },
   },
   {
@@ -184,16 +200,29 @@ export const EXHIBITS: Exhibit[] = [
     ],
     links: [{ label: 'Visit Sabitax', url: 'https://sabitax.vercel.app' }],
     wireframeSrc: '/media/sabitax-mark.svg',
+    image: '/media/sabitax-mark.svg',
     pin: { x: 1150, y: 130, w: 245, tilt: 2.2, paperKind: 'clipping', pinColor: 'crimson' },
   },
   {
-    id: 'injective-contributor',
+    id: 'injective-nigeria',
     wing: 'projects',
     stamp: 'FILE 05 // INJECTIVE',
-    logCode: 'INJECTIVE_IBUILD',
-    title: 'Injective Ambassador & iBUILD',
-    role: 'Regional Community Lead (Oct 2023 – Jan 2025) & Hackathon Winner',
+    logCode: 'INJECTIVE_NG',
+    title: 'Injective Nigeria',
+    role: 'Regional Community Manager & Ambassador',
     period: 'Oct 2023 – Jan 2025',
+    details: [
+      'Managed the Injective Nigeria community and served as an official Injective Ambassador.',
+    ],
+    pin: { x: 190, y: 340, w: 245, tilt: -2.1, paperKind: 'memo', pinColor: 'brass' },
+  },
+  {
+    id: 'myquantai-ibuild',
+    wing: 'projects',
+    stamp: 'FILE 06 // iBUILD',
+    logCode: 'MYQUANTAI_IBUILD',
+    title: 'MyQuantAI — Injective iBUILD',
+    role: 'Hackathon Winner',
     details: ['Winner, Injective iBUILD Launch Hackathon (MyQuantAI).'],
     links: [
       {
@@ -203,7 +232,7 @@ export const EXHIBITS: Exhibit[] = [
     ],
     image: '/media/ibuild-proof.webp',
     imageCaption: 'Injective iBUILD Launch Hackathon — MyQuantAI',
-    pin: { x: 200, y: 390, w: 225, tilt: -2.8, paperKind: 'polaroid', pinColor: 'crimson' },
+    pin: { x: 210, y: 480, w: 225, tilt: 2.3, paperKind: 'polaroid', pinColor: 'crimson' },
   },
   {
     id: 'academic-thesis',
@@ -284,8 +313,8 @@ export const EXHIBITS: Exhibit[] = [
     period: 'Nov 2025 – Present',
     details: [
       'Grew the club from zero to 400+ active students through regular onboarding sessions and study groups.',
-      'Used prior experience as Injective Nigeria Regional Community Lead and Ambassador to help students prepare for hackathons.',
-      'Spoke at South East Blockchain & Games Week (Sept 2026) and mentored peers in Solana, DeFi research, and smart contracts.',
+      'Hosted blockchain education meetups in partnership with Solana Allstars and Avalanche.',
+      'Used prior experience as Injective Nigeria Regional Community Manager and Ambassador to help students prepare for hackathons; spoke at South East Blockchain & Games Week (Sept 2026).',
     ],
     pin: { x: 1100, y: 780, w: 255, tilt: 1.4, paperKind: 'memo', pinColor: 'crimson' },
   },
@@ -347,33 +376,25 @@ export const EXHIBITS: Exhibit[] = [
     role: 'Sports media broadcaster & analyst as Paul The Pundit',
     details: [
       'Sports media broadcaster & analyst as Paul The Pundit.',
-      'Also writes on Substack: https://substack.com/@paulthepundit',
+      'Substack: https://substack.com/@paulthepundit',
     ],
     links: [
       { label: 'View on Facebook', url: 'https://www.facebook.com/share/1HD1Bd9GsK/' },
       { label: 'Read on Substack', url: 'https://substack.com/@paulthepundit' },
     ],
     pin: { x: 160, y: 870, w: 240, tilt: -3.0, paperKind: 'memo', pinColor: 'crimson' },
-    subRecords: [
-      {
-        title: 'Substack',
-        role: 'Writer (@paulthepundit)',
-        details: ['https://substack.com/@paulthepundit'],
-        links: [{ label: 'Read on Substack', url: 'https://substack.com/@paulthepundit' }],
-      },
-    ],
   },
   {
     id: 'fssj-journalism',
     wing: 'media',
     stamp: 'PRESS // PUNCH',
-    logCode: 'FSSJ_NUJ_PRESS',
-    title: 'FSSJ / NUJ & Punch News',
-    role: 'Coordinator & Assistant Secretary General',
+    logCode: 'FSSJ_NUCJ_PRESS',
+    title: 'FSSJ / NUCJ & Punch News',
+    role: 'Coordinator, Assistant Secretary General & Editorial Team Member',
     period: '2022 – 2025',
     details: [
-      'FUTO Society of Students Journalists (FSSJ / NUJ): Coordinator & Assistant Secretary General (2022 – 2025).',
-      'Founder of The Odyssey & AKUKO ALUTA; Co-Host of Rebuild FUTO Roads Journalism Week (Punch News).',
+      'FUTO Society of Students Journalists (FSSJ / NUCJ): Coordinator, Assistant Secretary General & Editorial Team Member (2022 – 2025). Published numerous articles as a member of the editorial team; organized Journalism Week advocating for the rebuilding of FUTO access roads, which was featured in Punch News.',
+      'Publications: Founder of The Odyssey & AKUKO ALUTA.',
     ],
     links: [
       {
@@ -382,7 +403,7 @@ export const EXHIBITS: Exhibit[] = [
       },
     ],
     image: '/media/cert-fssj-2026.jpg',
-    imageCaption: 'FSSJ / NUJ Award of Service (13 Dec 2026)',
+    imageCaption: 'FSSJ / NUCJ Award of Service (13 Dec 2026)',
     pin: { x: 460, y: 910, w: 245, tilt: 2.0, paperKind: 'clipping', pinColor: 'brass' },
   },
 
@@ -435,34 +456,24 @@ export const EXHIBITS: Exhibit[] = [
       },
     ],
     pin: { x: 900, y: 220, w: 215, tilt: 2.5, paperKind: 'polaroid', pinColor: 'crimson' },
-    subRecords: [
-      {
-        title: 'FUTO Athletics & Mind Sports',
-        role: 'Competitor',
-        details: [
-          "6x SUG Olympian, 7x Anglican Chapel Games Medallist, 3x Scrabble Medallist (TRIBE Games), Chess.com (Ruthlessprof), Football (Dean's Cup & HOD's Cup Runner-Up), Table Tennis, Sprinting.",
-        ],
-        image: '/media/paul-graduate-medals.jpg',
-        imageCaption: 'Academic & athletic medals — Class of 2026',
-      },
-      {
-        title: 'Education',
-        role: 'B.Tech Software Engineering, FUTO',
-        period: '2020–2026',
-        details: [
-          'B.Tech Software Engineering, FUTO (Kaizen Class of 2026, Second Class Honours, Upper Division). High School: Sports Prefect, Alvana (2020/2021).',
-        ],
-      },
-    ],
   },
 ];
 
+/**
+ * Exact sagging string topology:
+ * - Nigerian Olympiad (Gold) -> Home -> Graben Labs
+ * - Injective Nigeria -> MyQuantAI (iBUILD) -> Moxie Markets -> Academic Thesis (FUTO)
+ * - Injective Nigeria -> FUTO Blockchain Club
+ * - 25th FUTO SRC Assembly -> 26th FUTO SUG PRO -> Hot 99.5 FM Owerri
+ * - Boys' Brigade <-> Rotaract Club
+ */
 export const BOARD_THREADS: BoardThread[] = [
   { id: 't-olympiad-home', from: 'informatics-olympiad', to: 'home' },
   { id: 't-home-graben', from: 'home', to: 'graben-labs' },
-  { id: 't-injective-moxie', from: 'injective-contributor', to: 'moxie-markets' },
+  { id: 't-injective-ibuild', from: 'injective-nigeria', to: 'myquantai-ibuild' },
+  { id: 't-ibuild-moxie', from: 'myquantai-ibuild', to: 'moxie-markets' },
   { id: 't-moxie-thesis', from: 'moxie-markets', to: 'academic-thesis' },
-  { id: 't-injective-club', from: 'injective-contributor', to: 'futo-blockchain-club' },
+  { id: 't-injective-club', from: 'injective-nigeria', to: 'futo-blockchain-club' },
   { id: 't-src-sug', from: 'sug-src-25', to: 'sug-executive-26' },
   { id: 't-sug-hotfm', from: 'sug-executive-26', to: 'hot-fm-owerri' },
   { id: 't-bb-rotaract', from: 'boys-brigade', to: 'rotaract-futo', bidirectional: true },
@@ -560,3 +571,5 @@ export const FALLBACK_GUESTBOOK_ENTRIES: GuestbookEntry[] = [
     created_at: '2026-12-22T00:00:00Z',
   },
 ];
+
+export const FALLBACK_PUZZLE_SCORES: PuzzleScore[] = [];
