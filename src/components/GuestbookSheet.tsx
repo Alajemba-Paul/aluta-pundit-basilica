@@ -198,22 +198,20 @@ export function GuestbookSheet({
       }}
       className={[
         'archival-paper relative flex flex-col select-text',
-        isPin ? 'h-[222px] w-[290px]' : 'w-full max-w-xl',
-        highlighted ? 'ring-1 ring-[#E0533C]' : '',
+        isPin ? 'h-[228px] w-[285px]' : 'w-full max-w-xl',
+        highlighted ? 'ring-1 ring-[#B91C1C]' : '',
       ].join(' ')}
       style={{
-        opacity: dimmed ? 0.45 : 1,
-        transition: 'opacity 180ms cubic-bezier(0.22, 1, 0.36, 1)',
+        opacity: dimmed ? 0.2 : 1,
+        transform: isPin ? 'rotate(0.9deg)' : undefined,
+        transition: 'opacity 220ms cubic-bezier(0.22, 1, 0.36, 1)',
       }}
     >
-      {/* Top-center pin dot */}
+      {/* Top-center crimson pushpin */}
       {isPin && (
         <span
           aria-hidden="true"
-          className="absolute left-1/2 top-0 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border border-[#1B140E]/40"
-          style={{
-            backgroundColor: highlighted ? '#E0533C' : '#D4AF37',
-          }}
+          className="pushpin pushpin-crimson absolute left-1/2 top-0.5 -translate-x-1/2 -translate-y-1/2"
         />
       )}
 

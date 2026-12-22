@@ -7,23 +7,23 @@ export default {
   theme: {
     extend: {
       colors: {
-        obsidian: '#0A0B0E',
-        card: '#121419',
-        'card-raised': '#181B22',
-        parchment: '#F4F1EC',
-        muted: '#9C9A95',
-        gold: '#D4AF37',
-        terracotta: '#E0533C',
+        board: '#121110',
         paper: '#F4EFE6',
+        polaroid: '#F1ECE2',
+        manila: '#DFD2B5',
         ink: '#1B140E',
+        crimson: '#B91C1C',
+        rust: '#C2410C',
+        brass: '#D4AF37',
+        phosphor: '#4ADE80',
+        'phosphor-soft': '#86EFAC',
+        crt: '#050805',
       },
       fontFamily: {
         display: ['"Cinzel"', 'Georgia', 'serif'],
         quote: ['"Cormorant Garamond"', 'Georgia', 'serif'],
         sans: ['"Plus Jakarta Sans"', 'system-ui', '-apple-system', 'sans-serif'],
-      },
-      borderRadius: {
-        panel: '10px',
+        mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
       },
     },
   },

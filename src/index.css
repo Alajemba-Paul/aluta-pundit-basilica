@@ -3,27 +3,26 @@
 @tailwind utilities;
 
 :root {
-  --bg: #0A0B0E;
-  --surface: #121419;
-  --surface-raised: #181B22;
-  --hairline: rgba(255, 255, 255, 0.08);
-  --hairline-strong: rgba(255, 255, 255, 0.16);
-  --text-primary: #F4F1EC;
-  --text-secondary: #9C9A95;
-  --gold: #D4AF37;
-  --terracotta: #E0533C;
+  --room: #000000;
+  --board: #121110;
   --paper: #F4EFE6;
-  --paper-ink: #1B140E;
-  --paper-muted: #5C4E3F;
+  --paper-polaroid: #F1ECE2;
+  --paper-manila: #DFD2B5;
+  --ink: #1B140E;
+  --ink-muted: #5C4E3F;
+  --crimson: #B91C1C;
+  --brass: #D4AF37;
+  --phosphor: #4ADE80;
+  --phosphor-dim: rgba(74, 222, 128, 0.7);
+  --crt-bg: #050805;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-  --ease-drawer: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 html {
   -webkit-tap-highlight-color: transparent;
   -webkit-text-size-adjust: 100%;
   overscroll-behavior: none;
-  background-color: var(--bg);
+  background-color: #000000;
 }
 
 html,
@@ -34,8 +33,8 @@ body,
   margin: 0;
   padding: 0;
   overflow: hidden;
-  background-color: var(--bg);
-  color: var(--text-primary);
+  background-color: #000000;
+  color: #F4EFE6;
   font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -74,43 +73,105 @@ select {
   -webkit-overflow-scrolling: touch;
 }
 
-/* Pinboard dot-grid architectural surface */
-.pinboard-dot-grid {
-  background-color: var(--bg);
-  background-image: radial-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px);
-  background-size: 28px 28px;
+/* Deep matte slate/charcoal cork-grain texture */
+.case-board-surface {
+  background-color: var(--board);
+  background-image:
+    radial-gradient(rgba(255, 240, 210, 0.032) 1px, transparent 1px),
+    radial-gradient(rgba(0, 0, 0, 0.38) 1px, transparent 1px),
+    repeating-linear-gradient(
+      45deg,
+      rgba(255, 255, 255, 0.008) 0px,
+      rgba(255, 255, 255, 0.008) 2px,
+      transparent 2px,
+      transparent 7px
+    );
+  background-size: 22px 22px, 14px 14px, 10px 10px;
+  background-position: 0 0, 7px 7px, 0 0;
 }
 
-/* Matte solid panels — zero blur glass */
-.pin-card {
-  background-color: var(--surface);
-  border: 1px solid var(--hairline);
-  border-radius: 10px;
+/* Subtle paper grain overlay */
+.paper-grain {
+  background-image: radial-gradient(rgba(27, 20, 14, 0.045) 0.7px, transparent 0.7px);
+  background-size: 6px 6px;
 }
 
-.pin-card-active {
-  border-color: var(--gold);
-}
-
-.pin-card-linked {
-  border-color: rgba(224, 83, 60, 0.72);
-}
-
-.dock-bar {
-  background-color: var(--surface);
-  border: 1px solid var(--hairline);
-  border-radius: 999px;
-}
-
-/* Archival warm matte paper sheet for the Guestbook */
-.archival-paper {
-  background-color: var(--paper);
-  color: var(--paper-ink);
-  border: 1px solid rgba(27, 20, 14, 0.14);
-  border-radius: 4px;
+/* Distinct physical paper silhouettes */
+.paper-dossier {
+  background-color: #EDE6D6;
+  color: var(--ink);
+  border: 1px solid rgba(27, 20, 14, 0.22);
+  border-radius: 2px;
   box-shadow:
-    0 18px 40px rgba(0, 0, 0, 0.48),
-    0 2px 6px rgba(0, 0, 0, 0.3);
+    0 22px 48px rgba(0, 0, 0, 0.72),
+    0 4px 10px rgba(0, 0, 0, 0.45);
+}
+
+.paper-clipping {
+  background-color: #EAE4D7;
+  color: var(--ink);
+  border: 1px solid rgba(27, 20, 14, 0.18);
+  border-radius: 1px;
+  box-shadow:
+    0 14px 30px rgba(0, 0, 0, 0.58),
+    0 2px 6px rgba(0, 0, 0, 0.38);
+}
+
+.paper-memo {
+  background-color: #E7DEC8;
+  color: var(--ink);
+  border: 1px solid rgba(27, 20, 14, 0.16);
+  border-radius: 2px;
+  clip-path: polygon(
+    0% 0%,
+    100% 0%,
+    100% 96%,
+    95% 100%,
+    89% 96.5%,
+    81% 99.5%,
+    72% 96%,
+    63% 99%,
+    52% 96.5%,
+    42% 99.5%,
+    31% 96.5%,
+    21% 99%,
+    12% 96.5%,
+    4% 99.5%,
+    0% 97%
+  );
+  box-shadow:
+    0 14px 28px rgba(0, 0, 0, 0.56),
+    0 2px 6px rgba(0, 0, 0, 0.35);
+}
+
+.paper-manila {
+  background-color: var(--paper-manila);
+  color: var(--ink);
+  border: 1px solid rgba(27, 20, 14, 0.2);
+  border-radius: 2px;
+  box-shadow:
+    0 14px 28px rgba(0, 0, 0, 0.58),
+    0 2px 5px rgba(0, 0, 0, 0.35);
+}
+
+.paper-polaroid {
+  background-color: var(--paper-polaroid);
+  color: var(--ink);
+  border: 1px solid rgba(27, 20, 14, 0.16);
+  border-radius: 2px;
+  box-shadow:
+    0 18px 34px rgba(0, 0, 0, 0.64),
+    0 3px 8px rgba(0, 0, 0, 0.42);
+}
+
+.archival-paper {
+  background-color: #F4EFE6;
+  color: #1B140E;
+  border: 1px solid rgba(27, 20, 14, 0.18);
+  border-radius: 2px;
+  box-shadow:
+    0 18px 38px rgba(0, 0, 0, 0.65),
+    0 3px 8px rgba(0, 0, 0, 0.42);
 }
 
 .archival-ruled {
@@ -118,46 +179,139 @@ select {
     to bottom,
     transparent 0px,
     transparent 27px,
-    rgba(27, 20, 14, 0.09) 27px,
-    rgba(27, 20, 14, 0.09) 28px
+    rgba(27, 20, 14, 0.1) 27px,
+    rgba(27, 20, 14, 0.1) 28px
   );
   line-height: 28px;
 }
 
-/* Tactile press feedback: scale(0.97), 160ms ease-out */
+/* Redaction bars for unclicked papers */
+.redact-bar {
+  display: block;
+  height: 7px;
+  background-color: #171412;
+  border-radius: 1px;
+  opacity: 0.88;
+}
+
+.redact-ghost {
+  display: block;
+  height: 5px;
+  background-color: rgba(27, 20, 14, 0.18);
+  border-radius: 1px;
+}
+
+/* Pushpin */
+.pushpin {
+  width: 11px;
+  height: 11px;
+  border-radius: 999px;
+  box-shadow:
+    inset -2px -2px 3px rgba(0, 0, 0, 0.55),
+    inset 2px 2px 3px rgba(255, 255, 255, 0.35),
+    0 3px 5px rgba(0, 0, 0, 0.65);
+}
+
+.pushpin-crimson {
+  background-color: #B91C1C;
+}
+
+.pushpin-brass {
+  background-color: #D4AF37;
+}
+
+/* Phosphor-green CRT terminal with ultra-faint horizontal scanlines */
+.crt-terminal {
+  background-color: var(--crt-bg);
+  color: var(--phosphor);
+  border: 1px solid rgba(74, 222, 128, 0.35);
+  border-radius: 4px;
+  box-shadow:
+    0 24px 60px rgba(0, 0, 0, 0.85),
+    0 0 0 1px rgba(0, 0, 0, 0.6);
+  background-image: repeating-linear-gradient(
+    to bottom,
+    rgba(74, 222, 128, 0.03) 0px,
+    rgba(74, 222, 128, 0.03) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+}
+
+@keyframes cursorBlink {
+  0%,
+  49% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0;
+  }
+}
+
+.crt-cursor {
+  display: inline-block;
+  width: 7px;
+  height: 1em;
+  vertical-align: -0.15em;
+  margin-left: 2px;
+  background-color: #4ADE80;
+  animation: cursorBlink 0.9s steps(1, end) infinite;
+}
+
+/* 2-frame tungsten bulb electrical flicker ignition */
+@keyframes tungstenFlicker {
+  0% {
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.9;
+  }
+  20% {
+    opacity: 0.14;
+  }
+  34% {
+    opacity: 0.96;
+  }
+  44% {
+    opacity: 0.36;
+  }
+  62% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+.bulb-ignite {
+  animation: tungstenFlicker 480ms ease-out forwards;
+}
+
+/* Tactile press feedback */
 .ctrl-press {
   transition: transform 160ms var(--ease-out), opacity 160ms var(--ease-out),
-    border-color 160ms var(--ease-out), background-color 160ms var(--ease-out),
-    color 160ms var(--ease-out);
+    border-color 160ms var(--ease-out), background-color 160ms var(--ease-out);
 }
 .ctrl-press:active {
   transform: scale(0.97);
 }
 
-/* Hover styles strictly gated for fine-pointer hover-capable devices */
+/* Hover styles gated to fine-pointer devices */
 @media (hover: hover) and (pointer: fine) {
-  .ctrl-hover:hover {
-    background-color: var(--surface-raised);
-    color: var(--text-primary);
-    border-color: var(--hairline-strong);
+  .paper-lift:hover {
+    filter: brightness(1.04);
+    box-shadow:
+      0 24px 44px rgba(0, 0, 0, 0.78),
+      0 6px 14px rgba(0, 0, 0, 0.5);
   }
-  .pin-card-hover:hover {
-    background-color: var(--surface-raised);
-    border-color: rgba(212, 175, 55, 0.48);
-  }
-  .cta-gold-hover:hover {
-    opacity: 0.92;
-  }
-  .link-arrow-group:hover .link-arrow {
-    transform: translate(2px, -2px);
+  .menu-item-hover:hover {
+    background-color: rgba(74, 222, 128, 0.08);
+    color: #86EFAC;
   }
 }
 
-.link-arrow {
-  transition: transform 180ms var(--ease-out);
-}
-
-/* Safe area helpers */
+/* Safe areas */
 .safe-top {
   padding-top: max(0.75rem, env(safe-area-inset-top));
 }
@@ -166,56 +320,16 @@ select {
   padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
 }
 
-/* Drawer enter: opacity + translateY(8px), 280ms cubic-bezier(0.23, 1, 0.32, 1) */
-@keyframes drawerEnter {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.drawer-enter {
-  transform-origin: bottom center;
-  animation: drawerEnter 280ms var(--ease-drawer) forwards;
-}
-
-@media (min-width: 768px) {
-  .drawer-enter {
-    transform-origin: center right;
-  }
-}
-
-/* Subtle skeleton pulse for image loading */
-@keyframes skeletonPulse {
-  0%,
-  100% {
-    opacity: 0.45;
-  }
-  50% {
-    opacity: 0.75;
-  }
-}
-
-.skeleton-shimmer {
-  background-color: #181B22;
-  animation: skeletonPulse 1.4s ease-in-out infinite;
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .ctrl-press,
-  .link-arrow {
-    transition: none;
-  }
-  .drawer-enter {
+  .bulb-ignite {
     animation: none;
     opacity: 1;
-    transform: none;
   }
-  .skeleton-shimmer {
+  .crt-cursor {
     animation: none;
+    opacity: 1;
+  }
+  .ctrl-press {
+    transition: none;
   }
 }

@@ -1,0 +1,899 @@
+import {
+  PointerEvent as ReactPointerEvent,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import { motion } from 'framer-motion';
+import {
+  BOARD_SIZE,
+  BOARD_THREADS,
+  EXHIBITS,
+  GUESTBOOK_PIN,
+  HOME_PIN,
+  IDENTITY,
+  type Exhibit,
+  type PinSpec,
+} from '../data/museumData';
+import { usePrefersReducedMotion } from '../hooks/usePreferences';
+import { GuestbookSheet } from './GuestbookSheet';
+
+interface CaseBoardCanvasProps {
+  selectedExhibitId: string | null;
+  focusRequest: {
+    target: 'home' | 'guestbook' | string;
+    nonce: number;
+  };
+  onSelectExhibit: (exhibit: Exhibit) => void;
+  onDismissSpotlight: () => void;
+  onToast: (message: string) => void;
+}
+
+interface ViewState {
+  x: number;
+  y: number;
+  scale: number;
+}
+
+const MIN_SCALE = 0.34;
+const MAX_SCALE = 1.65;
+const DRAG_THRESHOLD = 6;
+const EASE_OUT = [0.22, 1, 0.36, 1] as const;
+
+function getPinAnchor(id: string): { x: number; y: number } {
+  if (id === 'home') {
+    return { x: HOME_PIN.x + HOME_PIN.w / 2, y: HOME_PIN.y + 4 };
+  }
+  if (id === 'guestbook') {
+    return { x: GUESTBOOK_PIN.x + GUESTBOOK_PIN.w / 2, y: GUESTBOOK_PIN.y + 4 };
+  }
+  const ex = EXHIBITS.find((e) => e.id === id);
+  if (!ex) return { x: 800, y: 550 };
+  return { x: ex.pin.x + ex.pin.w / 2, y: ex.pin.y + 4 };
+}
+
+function buildSaggingString(
+  from: { x: number; y: number },
+  to: { x: number; y: number },
+): string {
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  const dist = Math.hypot(dx, dy);
+  // Real twine gravity sag downward
+  const sag = Math.min(92, Math.max(32, dist * 0.17));
+  const c1x = from.x + dx * 0.32;
+  const c1y = from.y + dy * 0.2 + sag;
+  const c2x = from.x + dx * 0.68;
+  const c2y = to.y - dy * 0.12 + sag;
+  return `M ${from.x} ${from.y} C ${c1x} ${c1y}, ${c2x} ${c2y}, ${to.x} ${to.y}`;
+}
+
+function computeFitView(
+  rect: { x: number; y: number; w: number; h: number },
+  vpW: number,
+  vpH: number,
+  padTop = 58,
+  padBottom = 56,
+  padX = 20,
+): ViewState {
+  const availW = Math.max(220, vpW - padX * 2);
+  const availH = Math.max(220, vpH - padTop - padBottom);
+  const scale = Math.max(
+    MIN_SCALE,
+    Math.min(MAX_SCALE, Math.min(availW / rect.w, availH / rect.h)),
+  );
+  const cx = rect.x + rect.w / 2;
+  const cy = rect.y + rect.h / 2;
+  return {
+    scale,
+    x: vpW / 2 - cx * scale,
+    y: padTop + availH / 2 - cy * scale,
+  };
+}
+
+function computeHomeView(vpW: number, vpH: number): ViewState {
+  if (vpW < 768) {
+    return computeFitView(
+      { x: HOME_PIN.x - 16, y: HOME_PIN.y - 26, w: HOME_PIN.w + 32, h: 270 },
+      vpW,
+      vpH,
+      62,
+      58,
+      12,
+    );
+  }
+  return computeFitView(
+    { x: 120, y: 50, w: 1350, h: 1020 },
+    vpW,
+    vpH,
+    56,
+    46,
+    24,
+  );
+}
+
+function computeSpotlightView(exhibit: Exhibit, vpW: number, vpH: number): ViewState {
+  const cardH = exhibit.pin.paperKind === 'polaroid' ? 148 : 112;
+  const cx = exhibit.pin.x + exhibit.pin.w / 2;
+  const cy = exhibit.pin.y + cardH / 2;
+  if (vpW < 768) {
+    const scale = Math.min(1.18, Math.max(0.86, (vpW - 56) / exhibit.pin.w));
+    // Place spotlighted paper cleanly in the upper third above the ASCII terminal
+    return {
+      scale,
+      x: vpW / 2 - cx * scale,
+      y: vpH * 0.21 - cy * scale,
+    };
+  }
+  const scale = Math.min(1.32, Math.max(1.0, (vpW * 0.36) / exhibit.pin.w));
+  // Place spotlighted paper cleanly to the left of the ASCII terminal on desktop
+  return {
+    scale,
+    x: vpW * 0.34 - cx * scale,
+    y: vpH * 0.5 - cy * scale,
+  };
+}
+
+function clampView(view: ViewState, vpW: number, vpH: number, elastic = false): ViewState {
+  const scale = elastic
+    ? Math.max(MIN_SCALE * 0.86, Math.min(MAX_SCALE * 1.1, view.scale))
+    : Math.max(MIN_SCALE, Math.min(MAX_SCALE, view.scale));
+  const boardW = BOARD_SIZE.width * scale;
+  const boardH = BOARD_SIZE.height * scale;
+  const slack = elastic ? 110 : 0;
+
+  let minX = vpW - boardW - 180;
+  let maxX = 180;
+  if (boardW < vpW) {
+    const center = (vpW - boardW) / 2;
+    minX = center - 240;
+    maxX = center + 240;
+  }
+
+  let minY = vpH - boardH - 180;
+  let maxY = 160;
+  if (boardH < vpH) {
+    const center = (vpH - boardH) / 2;
+    minY = center - 220;
+    maxY = center + 220;
+  }
+
+  return {
+    scale,
+    x: Math.max(minX - slack, Math.min(maxX + slack, view.x)),
+    y: Math.max(minY - slack, Math.min(maxY + slack, view.y)),
+  };
+}
+
+function PortraitPolaroid({ spotlighted }: { spotlighted: boolean }) {
+  const [failed, setFailed] = useState(false);
+
+  return (
+    <div className="paper-polaroid relative shrink-0 -rotate-2 p-1.5 pb-4">
+      <div className="relative h-[86px] w-[74px] overflow-hidden bg-[#1D1A16]">
+        {!failed ? (
+          <img
+            src={IDENTITY.portrait}
+            alt={IDENTITY.displayName}
+            loading="eager"
+            onError={() => setFailed(true)}
+            className={[
+              'h-full w-full object-cover object-top transition-[filter,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]',
+              spotlighted
+                ? 'scale-[1.03] grayscale-0 contrast-100'
+                : 'grayscale contrast-[1.08] group-hover:scale-[1.02] group-hover:grayscale-0',
+            ].join(' ')}
+          />
+        ) : (
+          <span className="flex h-full w-full items-center justify-center font-display text-lg text-[#F4EFE6]">
+            {IDENTITY.monogram}
+          </span>
+        )}
+      </div>
+      <span className="mt-1 block text-center font-quote text-[10px] italic leading-none text-[#4A3D31]">
+        Primary Subject
+      </span>
+    </div>
+  );
+}
+
+function EvidencePolaroidThumb({ src, alt }: { src?: string; alt: string }) {
+  const [failed, setFailed] = useState(false);
+  if (!src || failed) {
+    return (
+      <div className="flex h-[64px] w-full items-center justify-center bg-[#211D18] font-mono text-[9px] text-[#A89F91]">
+        NO PRINT
+      </div>
+    );
+  }
+  return (
+    <div className="h-[64px] w-full overflow-hidden bg-[#1D1A16]">
+      <img
+        src={src}
+        alt={alt}
+        loading="eager"
+        onError={() => setFailed(true)}
+        className="h-full w-full object-cover object-top grayscale contrast-[1.06] transition-[filter] duration-300 group-hover:grayscale-0"
+      />
+    </div>
+  );
+}
+
+function getPaperClass(kind: PinSpec['paperKind']): string {
+  switch (kind) {
+    case 'memo':
+      return 'paper-memo';
+    case 'manila':
+      return 'paper-manila';
+    case 'polaroid':
+      return 'paper-polaroid';
+    default:
+      return 'paper-clipping';
+  }
+}
+
+export function CaseBoardCanvas({
+  selectedExhibitId,
+  focusRequest,
+  onSelectExhibit,
+  onDismissSpotlight,
+  onToast,
+}: CaseBoardCanvasProps) {
+  const reducedMotion = usePrefersReducedMotion();
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const boardRef = useRef<HTMLDivElement>(null);
+
+  const viewRef = useRef<ViewState>({ x: 0, y: 0, scale: 0.9 });
+  const targetRef = useRef<ViewState | null>(null);
+  const velocityRef = useRef({ vx: 0, vy: 0 });
+  const rafRef = useRef<number | null>(null);
+
+  const pointersRef = useRef<Map<number, { x: number; y: number }>>(new Map());
+  const dragMovedRef = useRef(0);
+  const isDraggingRef = useRef(false);
+  const lastMoveRef = useRef<{ x: number; y: number; t: number } | null>(null);
+  const pinchRef = useRef<{ dist: number; scale: number; midX: number; midY: number } | null>(null);
+
+  const [hoverId, setHoverId] = useState<string | null>(null);
+  const [epigraphIdx, setEpigraphIdx] = useState(0);
+
+  const applyTransform = useCallback((v: ViewState) => {
+    if (!boardRef.current) return;
+    boardRef.current.style.transform = `translate3d(${v.x}px, ${v.y}px, 0) scale(${v.scale})`;
+  }, []);
+
+  const stopAnim = useCallback(() => {
+    if (rafRef.current !== null) {
+      cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
+    }
+  }, []);
+
+  const startAnim = useCallback(() => {
+    if (rafRef.current !== null) return;
+
+    const tick = () => {
+      const vp = viewportRef.current;
+      if (!vp) {
+        rafRef.current = null;
+        return;
+      }
+      const vpW = vp.clientWidth;
+      const vpH = vp.clientHeight;
+      const cur = viewRef.current;
+
+      if (targetRef.current) {
+        const tgt = targetRef.current;
+        if (reducedMotion) {
+          viewRef.current = tgt;
+          targetRef.current = null;
+          applyTransform(tgt);
+          rafRef.current = null;
+          return;
+        }
+        const k = 0.16;
+        const nx = cur.x + (tgt.x - cur.x) * k;
+        const ny = cur.y + (tgt.y - cur.y) * k;
+        const ns = cur.scale + (tgt.scale - cur.scale) * k;
+        viewRef.current = { x: nx, y: ny, scale: ns };
+        applyTransform(viewRef.current);
+
+        if (
+          Math.abs(tgt.x - nx) < 0.4 &&
+          Math.abs(tgt.y - ny) < 0.4 &&
+          Math.abs(tgt.scale - ns) < 0.001
+        ) {
+          viewRef.current = tgt;
+          targetRef.current = null;
+          applyTransform(tgt);
+          rafRef.current = null;
+          return;
+        }
+        rafRef.current = requestAnimationFrame(tick);
+        return;
+      }
+
+      const vel = velocityRef.current;
+      const nextRaw: ViewState = {
+        x: cur.x + vel.vx,
+        y: cur.y + vel.vy,
+        scale: cur.scale,
+      };
+      vel.vx *= 0.91;
+      vel.vy *= 0.91;
+
+      const clamped = clampView(nextRaw, vpW, vpH, false);
+      const settleX = nextRaw.x + (clamped.x - nextRaw.x) * 0.2;
+      const settleY = nextRaw.y + (clamped.y - nextRaw.y) * 0.2;
+      const settleS = nextRaw.scale + (clamped.scale - nextRaw.scale) * 0.2;
+
+      viewRef.current = { x: settleX, y: settleY, scale: settleS };
+      applyTransform(viewRef.current);
+
+      const moving =
+        Math.abs(vel.vx) > 0.2 ||
+        Math.abs(vel.vy) > 0.2 ||
+        Math.abs(clamped.x - settleX) > 0.4 ||
+        Math.abs(clamped.y - settleY) > 0.4 ||
+        Math.abs(clamped.scale - settleS) > 0.001;
+
+      if (moving && !reducedMotion) {
+        rafRef.current = requestAnimationFrame(tick);
+      } else {
+        viewRef.current = clamped;
+        vel.vx = 0;
+        vel.vy = 0;
+        applyTransform(clamped);
+        rafRef.current = null;
+      }
+    };
+
+    rafRef.current = requestAnimationFrame(tick);
+  }, [applyTransform, reducedMotion]);
+
+  // Initial board framing
+  useEffect(() => {
+    const vp = viewportRef.current;
+    if (!vp) return;
+    const init = computeHomeView(vp.clientWidth, vp.clientHeight);
+    viewRef.current = init;
+    applyTransform(init);
+
+    const onResize = () => {
+      if (!viewportRef.current) return;
+      const clamped = clampView(
+        viewRef.current,
+        viewportRef.current.clientWidth,
+        viewportRef.current.clientHeight,
+        false,
+      );
+      viewRef.current = clamped;
+      applyTransform(clamped);
+    };
+    window.addEventListener('resize', onResize, { passive: true });
+    return () => {
+      window.removeEventListener('resize', onResize);
+      stopAnim();
+    };
+  }, [applyTransform, stopAnim]);
+
+  // Camera glide when spotlighting an exhibit or focusing Guestbook/Home
+  useEffect(() => {
+    if (focusRequest.nonce === 0) return;
+    const vp = viewportRef.current;
+    if (!vp) return;
+    const vpW = vp.clientWidth;
+    const vpH = vp.clientHeight;
+    let next: ViewState;
+
+    if (focusRequest.target === 'home') {
+      next = computeHomeView(vpW, vpH);
+    } else if (focusRequest.target === 'guestbook') {
+      next = computeFitView(
+        {
+          x: GUESTBOOK_PIN.x - 24,
+          y: GUESTBOOK_PIN.y - 24,
+          w: GUESTBOOK_PIN.w + 48,
+          h: 276,
+        },
+        vpW,
+        vpH,
+        64,
+        48,
+        16,
+      );
+    } else {
+      const exhibit = EXHIBITS.find((e) => e.id === focusRequest.target);
+      next = exhibit ? computeSpotlightView(exhibit, vpW, vpH) : computeHomeView(vpW, vpH);
+    }
+
+    velocityRef.current = { vx: 0, vy: 0 };
+    targetRef.current = next;
+    if (reducedMotion) {
+      viewRef.current = next;
+      targetRef.current = null;
+      applyTransform(next);
+      return;
+    }
+    startAnim();
+  }, [focusRequest, reducedMotion, applyTransform, startAnim]);
+
+  useEffect(() => {
+    if (reducedMotion) return;
+    const timer = window.setInterval(() => {
+      setEpigraphIdx((i) => (i + 1) % IDENTITY.epigraphs.length);
+    }, 8500);
+    return () => window.clearInterval(timer);
+  }, [reducedMotion]);
+
+  const activeFocusId = selectedExhibitId ?? hoverId;
+  const { highlightedThreads, linkedNodes } = useMemo(() => {
+    const tSet = new Set<string>();
+    const nSet = new Set<string>();
+    if (!activeFocusId) return { highlightedThreads: tSet, linkedNodes: nSet };
+    nSet.add(activeFocusId);
+    for (const thread of BOARD_THREADS) {
+      if (thread.from === activeFocusId || thread.to === activeFocusId) {
+        tSet.add(thread.id);
+        nSet.add(thread.from);
+        nSet.add(thread.to);
+      }
+    }
+    return { highlightedThreads: tSet, linkedNodes: nSet };
+  }, [activeFocusId]);
+
+  const stringPaths = useMemo(
+    () =>
+      BOARD_THREADS.map((t) => ({
+        ...t,
+        d: buildSaggingString(getPinAnchor(t.from), getPinAnchor(t.to)),
+      })),
+    [],
+  );
+
+  // Pointer pan + pinch zoom (deferred setPointerCapture so clicks ALWAYS fire on child papers)
+  const handlePointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0 && e.pointerType === 'mouse') return;
+    targetRef.current = null;
+    velocityRef.current = { vx: 0, vy: 0 };
+    pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    if (pointersRef.current.size === 1) {
+      isDraggingRef.current = true;
+      dragMovedRef.current = 0;
+      lastMoveRef.current = { x: e.clientX, y: e.clientY, t: performance.now() };
+      pinchRef.current = null;
+    } else if (pointersRef.current.size === 2) {
+      const pts = Array.from(pointersRef.current.values());
+      const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+      pinchRef.current = {
+        dist: Math.max(dist, 1),
+        scale: viewRef.current.scale,
+        midX: (pts[0].x + pts[1].x) / 2,
+        midY: (pts[0].y + pts[1].y) / 2,
+      };
+    }
+  };
+
+  const handlePointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (!pointersRef.current.has(e.pointerId)) return;
+    const prevPt = pointersRef.current.get(e.pointerId)!;
+    pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    const vp = viewportRef.current;
+    if (!vp) return;
+    const vpW = vp.clientWidth;
+    const vpH = vp.clientHeight;
+
+    if (pointersRef.current.size === 2 && pinchRef.current) {
+      const pts = Array.from(pointersRef.current.values());
+      const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+      const midX = (pts[0].x + pts[1].x) / 2;
+      const midY = (pts[0].y + pts[1].y) / 2;
+      const cur = viewRef.current;
+      const desiredScale = pinchRef.current.scale * (dist / pinchRef.current.dist);
+      const nextScale = Math.max(MIN_SCALE * 0.86, Math.min(MAX_SCALE * 1.1, desiredScale));
+      const worldX = (pinchRef.current.midX - cur.x) / cur.scale;
+      const worldY = (pinchRef.current.midY - cur.y) / cur.scale;
+      const next = clampView(
+        { scale: nextScale, x: midX - worldX * nextScale, y: midY - worldY * nextScale },
+        vpW,
+        vpH,
+        true,
+      );
+      pinchRef.current.midX = midX;
+      pinchRef.current.midY = midY;
+      viewRef.current = next;
+      applyTransform(next);
+      dragMovedRef.current = 99;
+      return;
+    }
+
+    if (!isDraggingRef.current) return;
+    const dx = e.clientX - prevPt.x;
+    const dy = e.clientY - prevPt.y;
+    dragMovedRef.current += Math.hypot(dx, dy);
+
+    if (
+      dragMovedRef.current > DRAG_THRESHOLD &&
+      !(e.currentTarget as HTMLDivElement).hasPointerCapture(e.pointerId)
+    ) {
+      try {
+        (e.currentTarget as HTMLDivElement).setPointerCapture(e.pointerId);
+      } catch {
+        // Ignore
+      }
+    }
+
+    const next = clampView(
+      { x: viewRef.current.x + dx, y: viewRef.current.y + dy, scale: viewRef.current.scale },
+      vpW,
+      vpH,
+      true,
+    );
+    viewRef.current = next;
+    applyTransform(next);
+
+    const now = performance.now();
+    if (lastMoveRef.current) {
+      const dt = Math.max(8, now - lastMoveRef.current.t);
+      const scaleDt = 16.67 / dt;
+      velocityRef.current = {
+        vx: (e.clientX - lastMoveRef.current.x) * scaleDt * 0.65,
+        vy: (e.clientY - lastMoveRef.current.y) * scaleDt * 0.65,
+      };
+    }
+    lastMoveRef.current = { x: e.clientX, y: e.clientY, t: now };
+  };
+
+  const handlePointerUp = (e: ReactPointerEvent<HTMLDivElement>) => {
+    pointersRef.current.delete(e.pointerId);
+    if (pointersRef.current.size < 2) pinchRef.current = null;
+    if (pointersRef.current.size === 0) {
+      isDraggingRef.current = false;
+      startAnim();
+    }
+  };
+
+  useEffect(() => {
+    const vp = viewportRef.current;
+    if (!vp) return;
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      targetRef.current = null;
+      velocityRef.current = { vx: 0, vy: 0 };
+      const cur = viewRef.current;
+      const factor = e.deltaY > 0 ? 0.92 : 1.08;
+      const nextScale = Math.max(MIN_SCALE, Math.min(MAX_SCALE, cur.scale * factor));
+      const rect = vp.getBoundingClientRect();
+      const px = e.clientX - rect.left;
+      const py = e.clientY - rect.top;
+      const worldX = (px - cur.x) / cur.scale;
+      const worldY = (py - cur.y) / cur.scale;
+      const clamped = clampView(
+        { scale: nextScale, x: px - worldX * nextScale, y: py - worldY * nextScale },
+        vp.clientWidth,
+        vp.clientHeight,
+        false,
+      );
+      viewRef.current = clamped;
+      applyTransform(clamped);
+    };
+    vp.addEventListener('wheel', onWheel, { passive: false });
+    return () => vp.removeEventListener('wheel', onWheel);
+  }, [applyTransform]);
+
+  const isSpotlightMode = selectedExhibitId !== null;
+
+  return (
+    <div
+      ref={viewportRef}
+      onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
+      onPointerUp={handlePointerUp}
+      onPointerCancel={handlePointerUp}
+      onClick={() => {
+        if (dragMovedRef.current <= DRAG_THRESHOLD && isSpotlightMode) {
+          onDismissSpotlight();
+        }
+      }}
+      className="case-board-surface relative h-full w-full cursor-grab overflow-hidden touch-none active:cursor-grabbing"
+    >
+      <div
+        ref={boardRef}
+        className="absolute left-0 top-0"
+        style={{
+          width: `${BOARD_SIZE.width}px`,
+          height: `${BOARD_SIZE.height}px`,
+          transformOrigin: '0 0',
+          willChange: 'transform',
+        }}
+      >
+        {/* Subtle chalk/ink zone headers on the slate board */}
+        <svg
+          width={BOARD_SIZE.width}
+          height={BOARD_SIZE.height}
+          className="pointer-events-none absolute inset-0"
+          aria-hidden="true"
+        >
+          <text x="180" y="72" fill="rgba(244,239,230,0.22)" fontSize="11" letterSpacing="3" style={{ fontFamily: 'JetBrains Mono, monospace' }}>
+            // PROJECTS
+          </text>
+          <text x="610" y="200" fill="rgba(244,239,230,0.22)" fontSize="11" letterSpacing="3" style={{ fontFamily: 'JetBrains Mono, monospace' }}>
+            // ACHIEVEMENTS
+          </text>
+          <text x="1120" y="340" fill="rgba(244,239,230,0.22)" fontSize="11" letterSpacing="3" style={{ fontFamily: 'JetBrains Mono, monospace' }}>
+            // LEADERSHIP
+          </text>
+          <text x="160" y="848" fill="rgba(244,239,230,0.22)" fontSize="11" letterSpacing="3" style={{ fontFamily: 'JetBrains Mono, monospace' }}>
+            // MEDIA &amp; WRITING
+          </text>
+        </svg>
+
+        {/* Concert spotlight dim layer inside board plane so the selected paper + connected strings rise above it */}
+        <div
+          aria-hidden="true"
+          onClick={(e) => {
+            e.stopPropagation();
+            if (dragMovedRef.current <= DRAG_THRESHOLD) onDismissSpotlight();
+          }}
+          className="absolute -inset-[800px]"
+          style={{
+            backgroundColor: 'rgba(0, 0, 0, 0.88)',
+            opacity: isSpotlightMode ? 1 : 0,
+            pointerEvents: isSpotlightMode ? 'auto' : 'none',
+            zIndex: 20,
+            transition: 'opacity 220ms cubic-bezier(0.22, 1, 0.36, 1)',
+          }}
+        />
+
+        {/* Sagging gravity strings (crimson-rust twine) */}
+        <svg
+          width={BOARD_SIZE.width}
+          height={BOARD_SIZE.height}
+          className="pointer-events-none absolute inset-0"
+          style={{ zIndex: isSpotlightMode ? 24 : 5 }}
+          aria-hidden="true"
+        >
+          {stringPaths.map((thread, idx) => {
+            const isHighlighted = highlightedThreads.has(thread.id);
+            const hasFocus = activeFocusId !== null;
+            return (
+              <motion.path
+                key={thread.id}
+                d={thread.d}
+                pathLength={1}
+                strokeDasharray={1}
+                fill="none"
+                stroke={
+                  isHighlighted
+                    ? '#DC2626'
+                    : idx % 2 === 0
+                      ? '#991B1B'
+                      : '#C2410C'
+                }
+                strokeWidth={isHighlighted ? 1.7 : 1.2}
+                initial={reducedMotion ? { strokeDashoffset: 0 } : { strokeDashoffset: 1 }}
+                animate={{
+                  strokeDashoffset: 0,
+                  strokeOpacity: isHighlighted
+                    ? isSpotlightMode
+                      ? 0.55
+                      : 0.95
+                    : hasFocus
+                      ? isSpotlightMode
+                        ? 0.08
+                        : 0.22
+                      : 0.55,
+                }}
+                transition={
+                  reducedMotion
+                    ? { duration: 0 }
+                    : {
+                        strokeDashoffset: { duration: 1.0, ease: EASE_OUT },
+                        strokeOpacity: { duration: 0.2, ease: EASE_OUT },
+                      }
+                }
+              />
+            );
+          })}
+        </svg>
+
+        {/* ── CENTRAL SUBJECT FILE (HOME: 610, 390) ── */}
+        <article
+          onMouseEnter={() => setHoverId('home')}
+          onMouseLeave={() => setHoverId((prev) => (prev === 'home' ? null : prev))}
+          style={{
+            left: `${HOME_PIN.x}px`,
+            top: `${HOME_PIN.y}px`,
+            width: `${HOME_PIN.w}px`,
+            transform: `rotate(${HOME_PIN.tilt}deg)`,
+            zIndex: hoverId === 'home' ? 18 : 10,
+            opacity: isSpotlightMode ? 0.14 : 1,
+            transition:
+              'opacity 220ms cubic-bezier(0.22, 1, 0.36, 1), transform 200ms cubic-bezier(0.22, 1, 0.36, 1)',
+          }}
+          className="paper-dossier paper-grain group absolute max-h-[224px] p-3.5"
+        >
+          <span
+            aria-hidden="true"
+            className="pushpin pushpin-crimson absolute left-1/2 top-0.5 -translate-x-1/2 -translate-y-1/2"
+          />
+
+          <div className="mb-1.5 flex items-center justify-between font-mono text-[9px] tracking-[0.08em] text-[#5C4E3F]">
+            <span>SUBJECT // PRIMARY DOSSIER</span>
+            <span>{IDENTITY.location.toUpperCase()}</span>
+          </div>
+
+          <div className="flex items-start gap-3">
+            <PortraitPolaroid spotlighted={hoverId === 'home'} />
+
+            <div className="min-w-0 flex-1">
+              {/* Name circled lightly in red ink */}
+              <div className="relative inline-block">
+                <svg
+                  viewBox="0 0 220 46"
+                  fill="none"
+                  className="pointer-events-none absolute -inset-x-2 -inset-y-1.5 h-[calc(100%+12px)] w-[calc(100%+16px)]"
+                  aria-hidden="true"
+                  preserveAspectRatio="none"
+                >
+                  <path
+                    d="M14 9 C 65 1, 168 1, 206 14 C 222 21, 212 39, 145 42 C 74 45, 16 40, 8 27 C 4 19, 18 11, 48 6"
+                    stroke="#B91C1C"
+                    strokeWidth="1.6"
+                    strokeOpacity="0.72"
+                    strokeLinecap="round"
+                  />
+                </svg>
+                <h1 className="relative font-display text-[13px] font-bold leading-[1.18] tracking-[0.03em] text-[#1B140E]">
+                  {IDENTITY.fullName}
+                </h1>
+              </div>
+
+              <p className="mt-1 font-mono text-[9.5px] font-semibold text-[#5C4E3F]">
+                {IDENTITY.brand}
+              </p>
+
+              <p className="mt-1.5 text-[11px] leading-[1.32] text-[#2A2018]">
+                {IDENTITY.subtitle}
+              </p>
+            </div>
+          </div>
+
+          <p className="mt-2 truncate font-mono text-[9.5px] text-[#5C4E3F]">
+            {IDENTITY.proofChips.join(' · ')}
+          </p>
+
+          <p className="mt-1 font-quote text-[11px] italic leading-[1.2] text-[#4A3D31]">
+            “{IDENTITY.epigraphs[epigraphIdx]}”
+          </p>
+        </article>
+
+        {/* ── PHYSICAL PINNED EXHIBITS (REDACTED DEFAULT STATE) ── */}
+        {EXHIBITS.map((exhibit) => {
+          const pin = exhibit.pin;
+          const isSelected = selectedExhibitId === exhibit.id;
+          const isLinked = !isSpotlightMode && hoverId !== null && linkedNodes.has(exhibit.id);
+          const isHovered = hoverId === exhibit.id;
+          const isPolaroid = pin.paperKind === 'polaroid';
+
+          return (
+            <button
+              key={exhibit.id}
+              type="button"
+              onMouseEnter={() => setHoverId(exhibit.id)}
+              onMouseLeave={() => setHoverId((prev) => (prev === exhibit.id ? null : prev))}
+              onClick={(e) => {
+                e.stopPropagation();
+                if (dragMovedRef.current > DRAG_THRESHOLD) return;
+                onSelectExhibit(exhibit);
+              }}
+              style={{
+                left: `${pin.x}px`,
+                top: `${pin.y}px`,
+                width: `${pin.w}px`,
+                zIndex: isSelected ? 40 : isHovered ? 18 : 10,
+                transform: isSelected
+                  ? 'rotate(0deg) scale(1.04)'
+                  : isHovered
+                    ? `rotate(${pin.tilt * 0.4}deg) translateY(-3px)`
+                    : `rotate(${pin.tilt}deg)`,
+                opacity: isSpotlightMode && !isSelected ? 0.16 : 1,
+                boxShadow: isSelected
+                  ? '0 0 0 1px rgba(255,232,196,0.45), 0 0 80px rgba(255,214,150,0.28), 0 28px 60px rgba(0,0,0,0.85)'
+                  : undefined,
+                transition:
+                  'transform 200ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1)',
+              }}
+              className={[
+                getPaperClass(pin.paperKind),
+                'paper-grain paper-lift group absolute flex flex-col text-left',
+                isPolaroid ? 'p-2 pb-2.5' : 'px-3 py-2.5',
+                isLinked ? 'ring-1 ring-[#B91C1C]/70' : '',
+              ].join(' ')}
+            >
+              {/* Top-center pushpin */}
+              <span
+                aria-hidden="true"
+                className={[
+                  'pushpin absolute left-1/2 top-0.5 -translate-x-1/2 -translate-y-1/2',
+                  pin.pinColor === 'brass' ? 'pushpin-brass' : 'pushpin-crimson',
+                ].join(' ')}
+              />
+
+              {isPolaroid ? (
+                <>
+                  <EvidencePolaroidThumb src={exhibit.image} alt={exhibit.title} />
+                  <span className="mt-1.5 block font-mono text-[8.5px] tracking-[0.06em] text-[#6B5A49]">
+                    {exhibit.stamp}
+                  </span>
+                  <span className="mt-0.5 block font-quote text-[13px] italic font-semibold leading-tight text-[#1B140E]">
+                    {exhibit.title}
+                  </span>
+                </>
+              ) : (
+                <>
+                  <span className="font-mono text-[8.5px] font-semibold tracking-[0.08em] text-[#7C2D12]">
+                    {exhibit.stamp}
+                  </span>
+                  <span className="mt-1 block font-display text-[11.5px] font-bold leading-[1.2] text-[#1B140E]">
+                    {exhibit.title}
+                  </span>
+
+                  {/* Redacted evidence lines (no full paragraphs dumped on board) */}
+                  <span className="mt-2 space-y-1.5" aria-hidden="true">
+                    <span className="flex items-center gap-1.5">
+                      <span className="redact-bar w-[58%]" />
+                      <span className="redact-ghost flex-1" />
+                    </span>
+                    <span className="flex items-center gap-1.5">
+                      <span className="redact-ghost w-[26%]" />
+                      <span className="redact-bar flex-1" />
+                    </span>
+                    <span className="flex items-center gap-1.5">
+                      <span className="redact-bar w-[42%]" />
+                      <span className="redact-ghost w-[36%]" />
+                    </span>
+                  </span>
+                </>
+              )}
+            </button>
+          );
+        })}
+
+        {/* ── GUESTBOOK ARCHIVAL PAPER SHEET (790, 630) ── */}
+        <div
+          className="absolute"
+          style={{
+            left: `${GUESTBOOK_PIN.x}px`,
+            top: `${GUESTBOOK_PIN.y}px`,
+            width: `${GUESTBOOK_PIN.w}px`,
+            zIndex: isSpotlightMode ? 12 : 10,
+          }}
+        >
+          <GuestbookSheet
+            variant="pin"
+            highlighted={hoverId === 'guestbook'}
+            dimmed={isSpotlightMode}
+            onEnter={() => setHoverId('guestbook')}
+            onLeave={() => setHoverId((prev) => (prev === 'guestbook' ? null : prev))}
+            onToast={onToast}
+          />
+        </div>
+      </div>
+
+      {/* Overhead warm tungsten bulb spotlight cone & outer vignette shadow */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 z-10"
+        style={{
+          background:
+            'radial-gradient(ellipse 68% 62% at 50% 48%, rgba(255,214,150,0.08) 0%, rgba(0,0,0,0.16) 54%, rgba(0,0,0,0.78) 100%)',
+        }}
+      />
+    </div>
+  );
+}

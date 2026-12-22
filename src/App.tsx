@@ -1,25 +1,38 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { motion, MotionConfig } from 'framer-motion';
-import { LayoutGrid, List } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AnimatePresence, motion, MotionConfig } from 'framer-motion';
+import { Volume2, VolumeX } from 'lucide-react';
 import {
+  EXHIBITS,
   IDENTITY,
-  NAV_ITEMS,
-  type BoardClusterId,
   type Exhibit,
-  type WingId,
+  type ExhibitCategory,
 } from './data/museumData';
+import { AsciiTerminal } from './components/AsciiTerminal';
+import { CaseBoardCanvas } from './components/CaseBoardCanvas';
 import { ContactDrawer } from './components/ContactDrawer';
-import { ExhibitDrawer } from './components/ExhibitDrawer';
 import { Lightbox } from './components/Lightbox';
 import { ListView } from './components/ListView';
-import { PinboardCanvas } from './components/PinboardCanvas';
 import { Toast } from './components/Toast';
+import { usePrefersReducedMotion } from './hooks/usePreferences';
+import { playLightSwitch, playPaperRustle } from './utils/soundEffects';
+
+const STORYBOARD_MENU: { id: ExhibitCategory; label: string }[] = [
+  { id: 'projects', label: 'Projects' },
+  { id: 'leadership', label: 'Leadership' },
+  { id: 'media', label: 'Media & Writing' },
+  { id: 'achievements', label: 'Achievements' },
+];
 
 export default function App() {
-  const [viewMode, setViewMode] = useState<'board' | 'list'>('board');
-  const [activeNav, setActiveNav] = useState<WingId>('home');
-  const [focusCluster, setFocusCluster] = useState<BoardClusterId>('home');
-  const [focusNonce, setFocusNonce] = useState(0);
+  const reducedMotion = usePrefersReducedMotion();
+
+  // Dark room -> tungsten bulb ignition (auto-ignites after 2.5s or on tap)
+  const [lit, setLit] = useState(() => reducedMotion);
+  const [soundEnabled, setSoundEnabled] = useState(false);
+
+  const [viewMode, setViewMode] = useState<'board' | 'dossier'>('board');
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
 
   const [selectedExhibit, setSelectedExhibit] = useState<Exhibit | null>(null);
   const [contactOpen, setContactOpen] = useState(false);
@@ -27,155 +40,344 @@ export default function App() {
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
 
+  const [focusRequest, setFocusRequest] = useState<{
+    target: 'home' | 'guestbook' | string;
+    nonce: number;
+  }>({ target: 'home', nonce: 0 });
+
+  // Live Storyboard Mode
+  const [storyboard, setStoryboard] = useState<{
+    category: ExhibitCategory;
+    index: number;
+  } | null>(null);
+
+  const storyboardItems = useMemo(() => {
+    if (!storyboard) return [];
+    return EXHIBITS.filter((e) => e.wing === storyboard.category);
+  }, [storyboard]);
+
   const showToast = useCallback((message: string) => {
     setToastMessage(message);
-    if (toastTimerRef.current !== null) {
-      window.clearTimeout(toastTimerRef.current);
-    }
+    if (toastTimerRef.current !== null) window.clearTimeout(toastTimerRef.current);
     toastTimerRef.current = window.setTimeout(() => {
       setToastMessage(null);
       toastTimerRef.current = null;
     }, 2200);
   }, []);
 
+  const igniteLight = useCallback(() => {
+    setLit((alreadyLit) => {
+      if (alreadyLit) return true;
+      playLightSwitch(soundEnabled);
+      return true;
+    });
+  }, [soundEnabled]);
+
+  useEffect(() => {
+    if (lit || reducedMotion) return;
+    const timer = window.setTimeout(() => {
+      setLit(true);
+    }, 2500);
+    return () => window.clearTimeout(timer);
+  }, [lit, reducedMotion]);
+
   useEffect(() => {
     return () => {
-      if (toastTimerRef.current !== null) {
-        window.clearTimeout(toastTimerRef.current);
-      }
+      if (toastTimerRef.current !== null) window.clearTimeout(toastTimerRef.current);
     };
   }, []);
 
-  const handleNavClick = (id: WingId) => {
-    setActiveNav(id);
-    if (id === 'contact') {
-      if (viewMode === 'list') {
-        document.getElementById('list-contact')?.scrollIntoView({ behavior: 'smooth' });
-      } else {
-        setSelectedExhibit(null);
-        setContactOpen(true);
+  // Close [ CASE FILES ] dropdown on outside click / Escape
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onPointer = (e: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+        setMenuOpen(false);
       }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMenuOpen(false);
+    };
+    window.addEventListener('mousedown', onPointer);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('mousedown', onPointer);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [menuOpen]);
+
+  const openExhibit = useCallback(
+    (exhibit: Exhibit, keepStoryboard = false) => {
+      playPaperRustle(soundEnabled);
+      setContactOpen(false);
+      setSelectedExhibit(exhibit);
+      if (!keepStoryboard) setStoryboard(null);
+      setFocusRequest((prev) => ({ target: exhibit.id, nonce: prev.nonce + 1 }));
+    },
+    [soundEnabled],
+  );
+
+  const dismissSpotlight = useCallback(() => {
+    setSelectedExhibit(null);
+    setStoryboard(null);
+    setFocusRequest((prev) => ({ target: 'home', nonce: prev.nonce + 1 }));
+  }, []);
+
+  const startStoryboard = (category: ExhibitCategory) => {
+    setMenuOpen(false);
+    if (viewMode === 'dossier') {
+      document.getElementById(`dossier-${category}`)?.scrollIntoView({ behavior: 'smooth' });
       return;
     }
-
-    setContactOpen(false);
-    if (viewMode === 'list') {
-      document.getElementById(`list-${id}`)?.scrollIntoView({ behavior: 'smooth' });
-      return;
-    }
-
-    setFocusCluster(id);
-    setFocusNonce((n) => n + 1);
+    const items = EXHIBITS.filter((e) => e.wing === category);
+    if (items.length === 0) return;
+    setStoryboard({ category, index: 0 });
+    openExhibit(items[0], true);
   };
 
-  const handleSeeWork = () => {
-    handleNavClick('projects');
+  const stepStoryboard = (delta: number) => {
+    if (!storyboard || storyboardItems.length === 0) return;
+    const nextIdx =
+      (storyboard.index + delta + storyboardItems.length) % storyboardItems.length;
+    setStoryboard({ ...storyboard, index: nextIdx });
+    openExhibit(storyboardItems[nextIdx], true);
+  };
+
+  const handleToggleSound = () => {
+    setSoundEnabled((prev) => {
+      const next = !prev;
+      if (next) playLightSwitch(true);
+      return next;
+    });
   };
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="relative h-[100dvh] w-full overflow-hidden bg-[#0A0B0E] text-[#F4F1EC]">
-        {/* Minimal Top Header */}
-        <header className="safe-top pointer-events-none fixed inset-x-0 top-0 z-30 flex items-center justify-between px-3 sm:px-5">
-          <div className="pin-card pointer-events-auto flex h-9 items-center gap-2 px-3">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#D4AF37]" aria-hidden="true" />
-            <span className="font-display text-[12px] font-semibold tracking-[0.06em] text-[#F4F1EC]">
-              {IDENTITY.brand}
-            </span>
-          </div>
+      <div className="relative h-[100dvh] w-full overflow-hidden bg-black text-[#F4EFE6]">
+        {/* Main illuminated experience (behind the dark room overlay until ignition) */}
+        <div
+          className={[
+            'h-full w-full',
+            lit && !reducedMotion ? 'bulb-ignite' : lit ? 'opacity-100' : 'opacity-0',
+          ].join(' ')}
+        >
+          {viewMode === 'board' ? (
+            <CaseBoardCanvas
+              selectedExhibitId={selectedExhibit?.id ?? null}
+              focusRequest={focusRequest}
+              onSelectExhibit={(ex) => openExhibit(ex, false)}
+              onDismissSpotlight={dismissSpotlight}
+              onToast={showToast}
+            />
+          ) : (
+            <ListView
+              onSelectExhibit={(ex) => {
+                playPaperRustle(soundEnabled);
+                setSelectedExhibit(ex);
+              }}
+              onToast={showToast}
+            />
+          )}
 
+          {/* Minimal Top Controls — NO bottom dock */}
+          <header className="safe-top pointer-events-none fixed inset-x-0 top-0 z-40 flex items-start justify-between px-3 sm:px-5">
+            {/* [ CASE FILES ] trigger + dropdown */}
+            <div ref={menuRef} className="pointer-events-auto relative">
+              <button
+                type="button"
+                onClick={() => setMenuOpen((o) => !o)}
+                aria-expanded={menuOpen}
+                aria-haspopup="menu"
+                className="ctrl-press rounded-[2px] border border-[rgba(244,239,230,0.22)] bg-[#0A0908]/95 px-3 py-1.5 font-mono text-[11px] font-medium tracking-[0.06em] text-[#F4EFE6]"
+              >
+                [ CASE FILES ]
+              </button>
+
+              <AnimatePresence>
+                {menuOpen && (
+                  <motion.div
+                    role="menu"
+                    initial={reducedMotion ? { opacity: 1 } : { opacity: 0, scale: 0.95 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    exit={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.96 }}
+                    transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+                    style={{ transformOrigin: 'top left' }}
+                    className="crt-terminal mt-2 w-56 overflow-hidden py-1 font-mono text-[11.5px]"
+                  >
+                    {STORYBOARD_MENU.map((item) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        role="menuitem"
+                        onClick={() => startStoryboard(item.id)}
+                        className="menu-item-hover flex w-full items-center justify-between px-3 py-2 text-left text-[#4ADE80]"
+                      >
+                        <span>{item.label}</span>
+                        <span className="text-[9.5px] text-[#22C55E]/70">
+                          {EXHIBITS.filter((e) => e.wing === item.id).length}
+                        </span>
+                      </button>
+                    ))}
+
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setMenuOpen(false);
+                        setSelectedExhibit(null);
+                        setStoryboard(null);
+                        setContactOpen(false);
+                        if (viewMode === 'dossier') {
+                          document
+                            .getElementById('dossier-guestbook')
+                            ?.scrollIntoView({ behavior: 'smooth' });
+                        } else {
+                          setFocusRequest((prev) => ({
+                            target: 'guestbook',
+                            nonce: prev.nonce + 1,
+                          }));
+                        }
+                      }}
+                      className="menu-item-hover flex w-full items-center justify-between px-3 py-2 text-left text-[#4ADE80]"
+                    >
+                      <span>Guestbook</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setMenuOpen(false);
+                        if (viewMode === 'dossier') {
+                          document
+                            .getElementById('dossier-contact')
+                            ?.scrollIntoView({ behavior: 'smooth' });
+                        } else {
+                          setSelectedExhibit(null);
+                          setStoryboard(null);
+                          setContactOpen(true);
+                        }
+                      }}
+                      className="menu-item-hover flex w-full items-center justify-between px-3 py-2 text-left text-[#4ADE80]"
+                    >
+                      <span>Contact</span>
+                    </button>
+
+                    <div className="my-1 border-t border-[rgba(74,222,128,0.22)]" />
+
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setMenuOpen(false);
+                        setSelectedExhibit(null);
+                        setStoryboard(null);
+                        setContactOpen(false);
+                        setViewMode((m) => (m === 'board' ? 'dossier' : 'board'));
+                      }}
+                      className="menu-item-hover flex w-full items-center justify-between px-3 py-2 text-left text-[#86EFAC]"
+                    >
+                      <span>
+                        {viewMode === 'board' ? 'Plain Text Dossier' : 'Return to Case Board'}
+                      </span>
+                    </button>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+
+            {/* Brand mark (desktop) + optional muted-by-default sound toggle */}
+            <div className="pointer-events-auto flex items-center gap-2">
+              <span className="hidden rounded-[2px] border border-[rgba(244,239,230,0.12)] bg-[#0A0908]/90 px-2.5 py-1.5 font-mono text-[10px] tracking-[0.08em] text-[#C5BAA8] sm:inline-block">
+                {IDENTITY.brand.toUpperCase()}
+              </span>
+              <button
+                type="button"
+                onClick={handleToggleSound}
+                aria-label={soundEnabled ? 'Mute sound' : 'Turn sound on'}
+                className="ctrl-press inline-flex items-center gap-1.5 rounded-[2px] border border-[rgba(244,239,230,0.18)] bg-[#0A0908]/95 px-2.5 py-1.5 font-mono text-[10px] text-[#C5BAA8]"
+              >
+                {soundEnabled ? (
+                  <>
+                    <Volume2 className="h-3.5 w-3.5 text-[#4ADE80]" strokeWidth={1.75} />
+                    <span className="hidden sm:inline">Sound On</span>
+                  </>
+                ) : (
+                  <>
+                    <VolumeX className="h-3.5 w-3.5 text-[#8A8073]" strokeWidth={1.75} />
+                    <span className="hidden sm:inline">Sound Off</span>
+                  </>
+                )}
+              </button>
+            </div>
+          </header>
+
+          {/* Phosphor-green ASCII Terminal when an exhibit is spotlighted */}
+          {selectedExhibit && (
+            <AsciiTerminal
+              exhibit={selectedExhibit}
+              soundEnabled={soundEnabled}
+              storyboardActive={storyboard !== null}
+              onClose={dismissSpotlight}
+              onOpenLightbox={(src, caption) => setLightbox({ src, caption })}
+            />
+          )}
+
+          {/* Minimal Live Storyboard bar (only visible while stepping through a category) */}
+          {storyboard && storyboardItems.length > 0 && (
+            <div className="safe-bottom pointer-events-none fixed inset-x-0 bottom-0 z-[55] flex justify-center px-3">
+              <div className="crt-terminal pointer-events-auto flex items-center gap-2 px-2.5 py-1.5 font-mono text-[10.5px] sm:gap-3 sm:px-3.5">
+                <button
+                  type="button"
+                  onClick={() => stepStoryboard(-1)}
+                  className="ctrl-press text-[#4ADE80] hover:text-[#86EFAC]"
+                >
+                  [ PREV ]
+                </button>
+                <span className="tabular-nums text-[#22C55E]/85">
+                  {storyboard.index + 1} / {storyboardItems.length}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => stepStoryboard(1)}
+                  className="ctrl-press text-[#4ADE80] hover:text-[#86EFAC]"
+                >
+                  [ NEXT → ]
+                </button>
+                <button
+                  type="button"
+                  onClick={dismissSpotlight}
+                  className="ctrl-press border-l border-[rgba(74,222,128,0.28)] pl-2 text-[#86EFAC] sm:pl-3"
+                >
+                  [ EXIT ]
+                </button>
+              </div>
+            </div>
+          )}
+
+          <ContactDrawer
+            open={contactOpen}
+            onClose={() => setContactOpen(false)}
+            onToast={showToast}
+          />
+
+          <Lightbox image={lightbox} onClose={() => setLightbox(null)} />
+          <Toast message={toastMessage} />
+        </div>
+
+        {/* Pure black dark-room opening overlay (tap anywhere or auto-ignites at 2.5s) */}
+        {!lit && (
           <button
             type="button"
-            onClick={() => {
-              setContactOpen(false);
-              setViewMode((m) => (m === 'board' ? 'list' : 'board'));
-            }}
-            className="pin-card ctrl-press ctrl-hover pointer-events-auto inline-flex h-9 items-center gap-1.5 px-3 text-[12px] font-medium text-[#F4F1EC]"
+            onClick={igniteLight}
+            aria-label="Turn on the light"
+            className="fixed inset-0 z-[90] flex flex-col items-center justify-center bg-black px-6 text-center"
           >
-            {viewMode === 'board' ? (
-              <>
-                <List className="h-3.5 w-3.5 text-[#9C9A95]" strokeWidth={1.75} />
-                <span>List View</span>
-              </>
-            ) : (
-              <>
-                <LayoutGrid className="h-3.5 w-3.5 text-[#9C9A95]" strokeWidth={1.75} />
-                <span>Board View</span>
-              </>
-            )}
+            <span className="font-mono text-[12px] tracking-[0.08em] text-[#C5BAA8]">
+              Tap anywhere to turn on the light
+            </span>
           </button>
-        </header>
-
-        {/* Main View: Obsidian Pinboard or Single-Column Editorial List */}
-        {viewMode === 'board' ? (
-          <PinboardCanvas
-            focusCluster={focusCluster}
-            focusNonce={focusNonce}
-            selectedExhibitId={selectedExhibit?.id ?? null}
-            onSelectExhibit={(ex) => {
-              setContactOpen(false);
-              setSelectedExhibit(ex);
-            }}
-            onSeeWork={handleSeeWork}
-            onToast={showToast}
-          />
-        ) : (
-          <ListView
-            onSelectExhibit={(ex) => {
-              setContactOpen(false);
-              setSelectedExhibit(ex);
-            }}
-            onToast={showToast}
-          />
         )}
-
-        {/* Bottom Floating Dock with Framer Motion layoutId active indicator */}
-        <nav
-          aria-label="Primary navigation"
-          className="safe-bottom pointer-events-none fixed inset-x-0 bottom-0 z-30 flex justify-center px-1.5 sm:px-3"
-        >
-          <div className="dock-bar no-scrollbar pointer-events-auto flex max-w-full items-center gap-0 overflow-x-auto p-1 sm:gap-0.5">
-            {NAV_ITEMS.map((item) => {
-              const active = activeNav === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => handleNavClick(item.id)}
-                  className={[
-                    'ctrl-press relative shrink-0 rounded-full px-1.5 py-1.5 text-[9.5px] font-medium tracking-[-0.01em] sm:px-3 sm:text-[11.5px] sm:tracking-normal',
-                    active ? 'text-[#0A0B0E]' : 'text-[#9C9A95]',
-                  ].join(' ')}
-                >
-                  {active && (
-                    <motion.span
-                      layoutId="dock-active-pill"
-                      transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-                      className="absolute inset-0 rounded-full bg-[#D4AF37]"
-                      aria-hidden="true"
-                    />
-                  )}
-                  <span className="relative z-10">{item.dockLabel}</span>
-                </button>
-              );
-            })}
-          </div>
-        </nav>
-
-        <ExhibitDrawer
-          exhibit={selectedExhibit}
-          onClose={() => setSelectedExhibit(null)}
-          onOpenLightbox={(src, caption) => setLightbox({ src, caption })}
-        />
-
-        <ContactDrawer
-          open={contactOpen}
-          onClose={() => setContactOpen(false)}
-          onToast={showToast}
-        />
-
-        <Lightbox image={lightbox} onClose={() => setLightbox(null)} />
-        <Toast message={toastMessage} />
       </div>
     </MotionConfig>
   );
