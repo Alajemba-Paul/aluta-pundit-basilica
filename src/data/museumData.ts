@@ -32,6 +32,8 @@ export interface Exhibit {
   links?: ExhibitLink[];
   image?: string;
   imageCaption?: string;
+  /** Optional SVG/logo rendered via 4D WireframeObject GLSL shader in drawer */
+  wireframeSrc?: string;
   gallery?: ExhibitMedia[];
   /** Optional YouTube/embed URL opened strictly on demand */
   videoUrl?: string;
@@ -259,13 +261,14 @@ export const EXHIBITS: Exhibit[] = [
     role: 'Founder & Lead Product Architect',
     badge: 'Solana Devnet',
     summary:
-      'Leveraged prediction market perpetuals on Solana devnet built with Rust, Anchor, and MagicBlock ephemeral rollups using USDC/SOL collateral.',
+      'Prediction market perps on Solana (devnet) — long/short real-world outcomes with USDC. Built with Rust & Anchor.',
     details: [
-      'Built for real-world outcome trading with USDC/SOL collateral — not SocialFi, and with no planned native token.',
-      'Integrates MagicBlock ephemeral rollups for low-latency, high-throughput state updates.',
+      'USDC/SOL collateral on Solana devnet with MagicBlock ephemeral rollups.',
+      'Not SocialFi; no planned native token.',
     ],
-    tags: ['Solana', 'Rust', 'Anchor', 'MagicBlock', 'USDC/SOL'],
+    tags: ['Solana', 'Rust', 'Anchor', 'MagicBlock', 'USDC'],
     links: [{ label: 'Visit Moxie Markets', url: 'https://moxie.markets' }],
+    wireframeSrc: '/media/moxie-mark.svg',
     pedestalPosition: [-3.2, 0, -15.0],
     accent: 'gold',
   },
@@ -284,6 +287,7 @@ export const EXHIBITS: Exhibit[] = [
     ],
     tags: ['Solana', 'Jupiter', 'TypeScript', 'Asset Baskets'],
     links: [{ label: 'Open Percorium', url: 'https://percorium.vercel.app' }],
+    wireframeSrc: '/media/percorium-mark.svg',
     pedestalPosition: [0, 0, -15.6],
     accent: 'porphyry',
   },
@@ -291,20 +295,19 @@ export const EXHIBITS: Exhibit[] = [
     id: 'graben-labs',
     wing: 'projects',
     title: 'Graben Labs',
-    subtitle: 'Web3 Venture Studio & Autonomous Agents',
-    role: 'Founder & Venture Architect',
+    subtitle: 'AI & Blockchain R&D Lab',
+    role: 'Founder & Lead Researcher',
     badge: 'Venture Studio',
     summary:
-      'Web3 venture studio and autonomous agent systems R&D lab building scalable digital-economy infrastructure.',
-    details: [
-      'Architects autonomous agent workflows, DeFi primitives, and emerging-market capital infrastructure.',
-    ],
-    tags: ['Venture Studio', 'Autonomous Agents', 'Web3 R&D'],
+      "AI & Blockchain R&D Lab building Internet Capital Markets, public goods, and infrastructure for Africa's digital economy",
+    details: [],
+    tags: ['AI', 'Blockchain R&D', 'Internet Capital Markets', 'Public Goods'],
     links: [
       { label: 'View on LinkedIn', url: 'https://www.linkedin.com/company/grabenlabs' },
     ],
     image: '/media/graben-labs-logo.jpg',
     imageCaption: 'Graben Labs Official Emblem',
+    wireframeSrc: '/media/graben-labs-logo.jpg',
     pedestalPosition: [3.2, 0, -15.0],
     accent: 'gold',
   },
@@ -323,6 +326,7 @@ export const EXHIBITS: Exhibit[] = [
     ],
     tags: ['Python', 'ML Classification', 'Backend APIs', 'Chat UI'],
     links: [{ label: 'Visit Sabitax', url: 'https://sabitax.vercel.app' }],
+    wireframeSrc: '/media/sabitax-mark.svg',
     pedestalPosition: [6.4, 0, -13.6],
     accent: 'emerald',
   },

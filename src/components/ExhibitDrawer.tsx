@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ExternalLink, Maximize2, X } from 'lucide-react';
 import { useMuseumStore } from '../store/useMuseumStore';
+import { WireframeObject } from './WireframeObject';
 
 function SafeImage({
   src,
@@ -18,7 +19,7 @@ function SafeImage({
   if (failed) return null;
 
   return (
-    <figure className="group overflow-hidden rounded-xl border border-[var(--hairline)] bg-black/5 dark:bg-black/30">
+    <figure className="group overflow-hidden rounded-xl border border-[var(--hairline)] bg-[#1B140E]/5 dark:bg-white/[0.04]">
       <button type="button" onClick={onZoom} className="relative block w-full overflow-hidden text-left">
         <img
           src={src}
@@ -45,6 +46,8 @@ export function ExhibitDrawer() {
   const selected = useMuseumStore((s) => s.selectedExhibit);
   const selectExhibit = useMuseumStore((s) => s.selectExhibit);
   const openLightbox = useMuseumStore((s) => s.openLightbox);
+  const theme = useMuseumStore((s) => s.theme);
+  const isDark = theme === 'candlelit-dark';
 
   useEffect(() => {
     if (!selected) return;
@@ -72,10 +75,10 @@ export function ExhibitDrawer() {
             role="dialog"
             aria-modal="true"
             aria-label={selected.title}
-            initial={{ opacity: 0, transform: 'translateY(24px)' }}
+            initial={{ opacity: 0, transform: 'translateY(28px)' }}
             animate={{ opacity: 1, transform: 'translateY(0px)' }}
-            exit={{ opacity: 0, transform: 'translateY(18px)' }}
-            transition={{ duration: 0.28, ease: [0.32, 0.72, 0, 1] }}
+            exit={{ opacity: 0, transform: 'translateY(20px)' }}
+            transition={{ type: 'spring', stiffness: 420, damping: 34 }}
             className="glass-surface safe-bottom fixed bottom-0 left-0 right-0 z-50 flex max-h-[82dvh] flex-col rounded-t-2xl md:bottom-20 md:left-auto md:right-5 md:top-[198px] md:max-h-none md:w-[400px] md:rounded-2xl"
           >
             <div className="flex justify-center pb-1 pt-2.5 md:hidden">
@@ -115,11 +118,32 @@ export function ExhibitDrawer() {
             </div>
 
             <div className="sheet-scroll flex-1 space-y-4 px-5 py-4">
+              {/* Living 4D Wireframe GLSL Hologram for flagship projects (replaces harsh white logo box) */}
+              {selected.wireframeSrc && (
+                <div className="relative h-48 w-full overflow-hidden rounded-xl border border-[#D4AF37]/30 bg-[#0B0908]/40 dark:bg-[#0B0908]/70">
+                  <WireframeObject
+                    src={selected.wireframeSrc}
+                    nodeColor="#D4AF37"
+                    lineColor={isDark ? '#F5EFE6' : '#1B140E'}
+                    scan={0.85}
+                    scanSpeed={1.2}
+                    glow={0.65}
+                    hiddenLines={0.22}
+                    topology={0.14}
+                    className="h-full w-full"
+                  />
+                  <span className="pointer-events-none absolute bottom-2 right-2.5 text-[9px] font-medium uppercase tracking-[0.18em] text-[#D4AF37]/80">
+                    Drag to inspect · 4D Wireframe
+                  </span>
+                </div>
+              )}
+
               <p className="max-w-[65ch] text-sm leading-relaxed text-[var(--text-primary)]">
                 {selected.summary}
               </p>
 
-              {selected.image && (
+              {/* Show flat image only when no wireframeSrc replaces it */}
+              {selected.image && !selected.wireframeSrc && (
                 <SafeImage
                   src={selected.image}
                   alt={selected.imageCaption ?? selected.title}

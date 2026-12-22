@@ -13,6 +13,7 @@ import {
   createTechWallTexture,
   createVisitorPlaqueTexture,
 } from './textures';
+import { FloorLightSweep, WallMosaics } from './WallMosaics';
 
 interface BasilicaProps {
   isMobile: boolean;
@@ -540,6 +541,10 @@ export function Basilica({ isMobile }: BasilicaProps) {
 
       {/* South-East Alcove: Guestbook Visitor Wall */}
       <VisitorWall />
+
+      {/* 4D Sweeping Golden Floor Light Band & Framed Wall Mosaic Gallery */}
+      <FloorLightSweep />
+      <WallMosaics />
 
       {/* South-West Exit Altar: Contact */}
       <group

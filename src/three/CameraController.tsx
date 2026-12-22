@@ -7,6 +7,7 @@ import { useMuseumStore } from '../store/useMuseumStore';
 export function CameraController() {
   const { camera, gl } = useThree();
   const activeWing = useMuseumStore((s) => s.activeWing);
+  const selectedExhibit = useMuseumStore((s) => s.selectedExhibit);
 
   const currentLookAt = useRef(new THREE.Vector3(0, 2.75, -1.6));
   const targetPos = useRef(new THREE.Vector3(0, 3.8, 13.6));
@@ -18,11 +19,25 @@ export function CameraController() {
   const lastPointer = useRef({ x: 0, y: 0 });
 
   useEffect(() => {
+    if (selectedExhibit) {
+      // Smoothly dolly the camera right up to the selected museum plinth
+      const [px, , pz] = selectedExhibit.pedestalPosition;
+      const toCenter = new THREE.Vector3(-px, 0, -pz);
+      if (toCenter.lengthSq() < 0.01) toCenter.set(0, 0, 1);
+      toCenter.normalize();
+      const camX = px + toCenter.x * 4.4;
+      const camZ = pz + toCenter.z * 4.4;
+      targetPos.current.set(camX, 2.55, camZ);
+      targetLookAt.current.set(px, 1.95, pz);
+      targetOffset.current = { x: 0, y: 0 };
+      return;
+    }
+
     const wing = WINGS.find((w) => w.id === activeWing) ?? WINGS[0];
     targetPos.current.set(...wing.cameraPosition);
     targetLookAt.current.set(...wing.cameraTarget);
     targetOffset.current = { x: 0, y: 0 };
-  }, [activeWing]);
+  }, [activeWing, selectedExhibit]);
 
   useEffect(() => {
     const dom = gl.domElement;
@@ -37,10 +52,10 @@ export function CameraController() {
         const dx = (e.clientX - lastPointer.current.x) / Math.max(window.innerWidth, 1);
         const dy = (e.clientY - lastPointer.current.y) / Math.max(window.innerHeight, 1);
         lastPointer.current = { x: e.clientX, y: e.clientY };
-        targetOffset.current.x = THREE.MathUtils.clamp(targetOffset.current.x - dx * 2.8, -1.6, 1.6);
+        targetOffset.current.x = THREE.MathUtils.clamp(targetOffset.current.x - dx * 3.0, -1.8, 1.8);
         targetOffset.current.y = THREE.MathUtils.clamp(targetOffset.current.y + dy * 1.4, -0.75, 0.9);
       } else if (e.pointerType === 'mouse') {
-        targetOffset.current.x = (e.clientX / window.innerWidth - 0.5) * 0.65;
+        targetOffset.current.x = (e.clientX / window.innerWidth - 0.5) * 0.75;
         targetOffset.current.y = (e.clientY / window.innerHeight - 0.5) * -0.3;
       }
     };
@@ -66,7 +81,6 @@ export function CameraController() {
     const dt = Math.min(delta * 3.0, 1);
     const t = clock.getElapsedTime();
 
-    // Gentle 4D camera breathing
     const breatheX = Math.sin(t * 0.35) * 0.08;
     const breatheY = Math.cos(t * 0.45) * 0.05;
 
@@ -80,7 +94,7 @@ export function CameraController() {
     );
 
     camera.position.lerp(desiredPos, dt);
-    currentLookAt.current.lerp(targetLookAt.current, dt * 1.15);
+    currentLookAt.current.lerp(targetLookAt.current, dt * 1.2);
     camera.lookAt(currentLookAt.current);
   });
 
