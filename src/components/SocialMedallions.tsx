@@ -48,17 +48,9 @@ function PlatformGlyph({ kind }: { kind: SocialLink['kind'] }) {
   }
 }
 
-export function SocialMedallion({
-  kind,
-  className = '',
-}: {
-  kind: SocialLink['kind'];
-  className?: string;
-}) {
+export function SocialMedallion({ kind }: { kind: SocialLink['kind'] }) {
   return (
-    <span
-      className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--surface-subtle)] text-[#141210] transition-colors duration-200 group-hover:text-[#D4AF37] dark:text-[#D4AF37] ${className}`}
-    >
+    <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-[10px] border border-[rgba(244,241,236,0.12)] bg-[#141210] text-[#F4F1EC]">
       <PlatformGlyph kind={kind} />
     </span>
   );

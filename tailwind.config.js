@@ -1,6 +1,5 @@
 /** @type {import('tailwindcss').Config} */
 export default {
-  darkMode: 'class',
   content: ['./index.html', './src/**/*.{ts,tsx}'],
   future: {
     hoverOnlyWhenSupported: true,
@@ -8,20 +7,20 @@ export default {
   theme: {
     extend: {
       colors: {
-        obsidian: '#0A0A0B',
-        surface: '#121215',
-        paper: '#F6F4EF',
-        ink: '#141210',
-        signal: '#E0533C',
+        ink: '#0A0B0E',
+        stone: '#141210',
+        'stone-raised': '#1A1714',
+        parchment: '#F4F1EC',
+        muted: '#A49B8E',
         gold: '#D4AF37',
       },
       fontFamily: {
-        sans: ['"Inter"', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
-        mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+        display: ['"Cinzel"', 'Georgia', 'serif'],
+        quote: ['"Cormorant Garamond"', 'Georgia', 'serif'],
+        sans: ['"Plus Jakarta Sans"', 'system-ui', '-apple-system', 'sans-serif'],
       },
-      transitionTimingFunction: {
-        out: 'cubic-bezier(0.22, 1, 0.36, 1)',
-        'in-out': 'cubic-bezier(0.65, 0, 0.35, 1)',
+      borderRadius: {
+        panel: '10px',
       },
     },
   },
