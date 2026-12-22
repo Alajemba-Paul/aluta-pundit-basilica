@@ -15,9 +15,9 @@ export function Toast() {
           transition={{ duration: 0.24, ease: [0.23, 1, 0.32, 1] }}
           role="status"
           aria-live="polite"
-          className="glass-surface fixed bottom-24 left-1/2 z-[60] flex items-center gap-2 rounded-full px-4 py-2 text-xs font-medium tracking-wide text-[#1F1B16] dark:text-[#F5EFE2]"
+          className="glass-surface fixed bottom-24 left-1/2 z-[70] flex items-center gap-2 rounded-full px-4 py-2 text-xs font-medium tracking-wide text-[var(--text-primary)]"
         >
-          <Check className="h-3.5 w-3.5 text-imperial-deep dark:text-imperial-bright" />
+          <Check className="h-3.5 w-3.5 text-imperial-gold" />
           <span>{toastMessage}</span>
         </motion.div>
       )}

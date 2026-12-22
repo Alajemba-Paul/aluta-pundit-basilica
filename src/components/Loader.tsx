@@ -7,11 +7,10 @@ export function Loader() {
   const [visible, setVisible] = useState(true);
 
   useEffect(() => {
-    // Allow preloader arch to draw cleanly, or dismiss safely after 2.4s max
     const readyTimer = sceneReady
-      ? window.setTimeout(() => setVisible(false), 650)
+      ? window.setTimeout(() => setVisible(false), 600)
       : undefined;
-    const failsafeTimer = window.setTimeout(() => setVisible(false), 2600);
+    const failsafeTimer = window.setTimeout(() => setVisible(false), 2400);
 
     return () => {
       if (readyTimer) window.clearTimeout(readyTimer);
@@ -25,8 +24,8 @@ export function Loader() {
         <motion.div
           initial={{ opacity: 1 }}
           exit={{ opacity: 0, filter: 'blur(4px)' }}
-          transition={{ duration: 0.55, ease: [0.23, 1, 0.32, 1] }}
-          className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#0E1117] text-[#F5EFE2]"
+          transition={{ duration: 0.5, ease: [0.23, 1, 0.32, 1] }}
+          className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#0B0908] text-[#F5EFE6]"
         >
           <svg
             width="156"
@@ -36,7 +35,6 @@ export function Loader() {
             className="mb-6"
             aria-hidden="true"
           >
-            {/* Outer Byzantine dome arch */}
             <path
               d="M22 156V84C22 46 50 18 78 14C106 18 134 46 134 84V156"
               stroke="#D4AF37"
@@ -44,7 +42,6 @@ export function Loader() {
               strokeLinecap="round"
               className="arch-draw"
             />
-            {/* Inner dome silhouette */}
             <path
               d="M42 156V88C42 58 60 36 78 32C96 36 114 58 114 88V156"
               stroke="#F0D060"
@@ -53,7 +50,6 @@ export function Loader() {
               strokeLinecap="round"
               className="arch-draw"
             />
-            {/* Baseline */}
             <line
               x1="14"
               y1="156"
@@ -63,15 +59,7 @@ export function Loader() {
               strokeOpacity="0.5"
               strokeWidth="1.5"
             />
-            {/* Glowing apex star */}
-            <circle
-              cx="78"
-              cy="64"
-              r="5"
-              fill="#F0D060"
-              className="gold-pulse"
-            />
-            {/* Monogram */}
+            <circle cx="78" cy="64" r="5" fill="#F0D060" className="gold-pulse" />
             <text
               x="78"
               y="118"
@@ -86,11 +74,11 @@ export function Loader() {
             </text>
           </svg>
 
-          <p className="font-display text-sm tracking-[0.34em] text-[#F0D060]">
-            ALUTA PUNDIT
+          <p className="font-display text-sm tracking-[0.32em] text-[#D4AF37]">
+            PAUL THE PUNDIT
           </p>
-          <p className="mt-2 font-serif text-sm italic text-[#F5EFE2]/65">
-            Entering the Digital Basilica…
+          <p className="mt-2 font-serif text-sm italic text-[#B8AA96]">
+            Entering the Digital Hagia Sophia…
           </p>
         </motion.div>
       )}

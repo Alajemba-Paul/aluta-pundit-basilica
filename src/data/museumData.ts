@@ -1,9 +1,10 @@
 export type WingId =
-  | 'nave'
-  | 'ventures'
-  | 'governance'
+  | 'home'
+  | 'projects'
+  | 'leadership'
   | 'media'
-  | 'arena'
+  | 'achievements'
+  | 'guestbook'
   | 'contact';
 
 export interface ExhibitMedia {
@@ -19,7 +20,7 @@ export interface ExhibitLink {
 
 export interface Exhibit {
   id: string;
-  wing: Exclude<WingId, 'nave' | 'contact'>;
+  wing: Exclude<WingId, 'home' | 'guestbook' | 'contact'>;
   title: string;
   subtitle: string;
   role: string;
@@ -29,17 +30,14 @@ export interface Exhibit {
   details: string[];
   tags: string[];
   links?: ExhibitLink[];
-  /** Primary optional image (renders lazily in 2D drawer & lightbox) */
   image?: string;
   imageCaption?: string;
-  /** Additional optional gallery items */
   gallery?: ExhibitMedia[];
   /** Optional YouTube/embed URL opened strictly on demand */
   videoUrl?: string;
-  /** World-space pedestal offset relative to its wing group */
+  /** World-space pedestal offset */
   pedestalPosition: [number, number, number];
-  /** Accent tint for the pedestal emblem */
-  accent?: 'gold' | 'terracotta' | 'emerald' | 'sapphire';
+  accent?: 'gold' | 'porphyry' | 'emerald' | 'sapphire';
 }
 
 export interface TechCategory {
@@ -52,26 +50,35 @@ export interface SocialLink {
   label: string;
   handle: string;
   url: string;
-  kind: 'email' | 'github' | 'x' | 'linkedin' | 'instagram' | 'facebook' | 'substack' | 'chess';
+  kind: 'email' | 'github' | 'x' | 'linkedin' | 'instagram' | 'facebook' | 'substack';
 }
 
 export interface WingMeta {
   id: WingId;
   label: string;
   shortLabel: string;
-  architecturalTitle: string;
+  roomTitle: string;
   compass: string;
   description: string;
   cameraPosition: [number, number, number];
   cameraTarget: [number, number, number];
+  /** Normalized minimap coordinates (0–100) */
+  mapPos: [number, number];
+}
+
+export interface GuestbookEntry {
+  id: number | string;
+  name: string;
+  message: string;
+  created_at: string;
 }
 
 export const IDENTITY = {
   fullName: 'Paul Uzochukwu Alajemba',
-  aliases: ['Aluta Pundit', 'Paul The Pundit'],
+  brand: 'Paul The Pundit',
   monogram: 'PA',
-  subtitle: 'Software Engineer · Blockchain Researcher · Civic Leader · Paul The Pundit',
-  location: 'Owerri, Nigeria',
+  subtitle: 'Paul The Pundit · Software Engineer · Web3 Builder · Community Leader',
+  location: 'Owerri, Imo State, Nigeria',
   email: 'paulthepundit@gmail.com',
   portrait: '/media/paul-portrait.webp',
   secondaryPortraits: [
@@ -87,7 +94,7 @@ export const IDENTITY = {
     },
     {
       src: '/media/paul-executive.jpg',
-      caption: 'Executive Portrait — Software Engineer & Civic Leader',
+      caption: 'Executive Portrait — Software Engineer & Community Leader',
       alt: 'Black and white executive portrait of Paul Uzochukwu Alajemba in double-breasted suit',
     },
   ] as ExhibitMedia[],
@@ -99,70 +106,88 @@ export const IDENTITY = {
 
 export const WINGS: WingMeta[] = [
   {
-    id: 'nave',
-    label: 'Central Nave',
-    shortLabel: 'Nave',
-    architecturalTitle: 'The Central Nave & Dome',
+    id: 'home',
+    label: 'Home',
+    shortLabel: 'Home',
+    roomTitle: 'Center Dome — Welcome',
     compass: 'Center',
     description:
-      'Soaring beneath the golden clerestory dome, where engineering, governance, journalism, and sport converge.',
-    cameraPosition: [0, 3.6, 13.8],
-    cameraTarget: [0, 2.55, 0],
+      'A living digital Hagia Sophia uniting software engineering, Web3 systems, civic leadership, broadcast media, and achievement.',
+    cameraPosition: [0, 3.8, 13.6],
+    cameraTarget: [0, 2.75, -1.6],
+    mapPos: [50, 50],
   },
   {
-    id: 'ventures',
-    label: 'Ventures & Protocol',
-    shortLabel: 'Ventures',
-    architecturalTitle: 'North Apse — Web3 & Engineering',
+    id: 'projects',
+    label: 'Projects',
+    shortLabel: 'Projects',
+    roomTitle: 'North Wing — Blockchain, Software & Research',
     compass: 'North',
     description:
-      'Gold-rimmed alcoves housing Internet Capital Markets, Solana protocols, AI research, and the Tech Stack Mosaic Wall.',
-    cameraPosition: [0, 3.1, -4.8],
-    cameraTarget: [0, 2.1, -16.5],
+      'Protocols, full-stack products, autonomous agent systems, academic research, and the Tech Stack Mosaic Wall.',
+    cameraPosition: [0, 3.1, -5.2],
+    cameraTarget: [0, 2.0, -16.8],
+    mapPos: [50, 16],
   },
   {
-    id: 'governance',
-    label: 'Senate & Governance',
-    shortLabel: 'Governance',
-    architecturalTitle: 'East Rotunda — Civic Leadership',
+    id: 'leadership',
+    label: 'Leadership',
+    shortLabel: 'Leadership',
+    roomTitle: 'East Wing — Governance & Community Service',
     compass: 'East',
     description:
-      'Classical stone plinths and brass plaques chronicling student parliament, executive reform, and community building.',
-    cameraPosition: [5.4, 3.0, 1.4],
+      'Executive governance, student parliament, Boys’ Brigade service, Rotaract community execution, and Web3 campus ecosystems.',
+    cameraPosition: [5.4, 3.0, 0.5],
     cameraTarget: [15.5, 2.0, 0],
+    mapPos: [84, 50],
   },
   {
     id: 'media',
-    label: 'Scriptorium & Press',
+    label: 'Media & Writing',
     shortLabel: 'Media',
-    architecturalTitle: 'West Gallery — Media & Journalism',
+    roomTitle: 'West Wing — Broadcast & Journalism',
     compass: 'West',
     description:
-      'An arched library alcove dedicated to broadcast punditry, campus newspapers, podcasts, and investigative press.',
-    cameraPosition: [-5.4, 3.0, 1.4],
+      'Broadcast sports analysis on Hot 99.5 FM Owerri, campus journalism leadership, publications founded, and Substack essays.',
+    cameraPosition: [-5.4, 3.0, 0.5],
     cameraTarget: [-15.5, 2.0, 0],
+    mapPos: [16, 50],
   },
   {
-    id: 'arena',
-    label: 'Arena & Origins',
-    shortLabel: 'Arena',
-    architecturalTitle: 'South-West Atrium — Sports, Games & Early Milestones',
-    compass: 'SW',
+    id: 'achievements',
+    label: 'Achievements',
+    shortLabel: 'Awards',
+    roomTitle: 'South Wing — Awards, Sports & Origins',
+    compass: 'South',
     description:
-      'Sculptural trophies, mind sports, academic origins, and two subtle club crest plaques honoring Manchester United FC & Heartland FC.',
-    cameraPosition: [-4.6, 3.0, 6.2],
-    cameraTarget: [-12.2, 1.85, 11.4],
+      'Gold-medal informatics origins, national spelling bee milestones, university athletics, mind sports, and B.Tech honours.',
+    cameraPosition: [0, 3.1, 6.2],
+    cameraTarget: [0, 1.9, 16.5],
+    mapPos: [50, 84],
+  },
+  {
+    id: 'guestbook',
+    label: 'Guestbook',
+    shortLabel: 'Guestbook',
+    roomTitle: 'South-East Alcove — Sign the Visitor Wall',
+    compass: 'SE',
+    description:
+      'Leave a permanent etched plaque on the Basilica Visitor Wall. Protected by one-IP verification via Cloudflare D1.',
+    cameraPosition: [5.8, 3.0, 5.8],
+    cameraTarget: [13.2, 2.4, 12.2],
+    mapPos: [78, 76],
   },
   {
     id: 'contact',
-    label: 'Altar of Connection',
+    label: 'Contact',
     shortLabel: 'Contact',
-    architecturalTitle: 'South Apse — Contact & Socials',
-    compass: 'South',
+    roomTitle: 'Exit Altar — Direct Links',
+    compass: 'SW',
     description:
-      'An illuminated marble altar bearing direct links to collaborate, connect, read, or challenge Ruthlessprof to a match.',
-    cameraPosition: [5.2, 3.0, 5.8],
-    cameraTarget: [12.0, 1.9, 10.6],
+      'Connect directly for engineering roles, Web3 architecture, research collaborations, speaking, or sports media.',
+    cameraPosition: [-5.6, 3.0, 5.6],
+    cameraTarget: [-12.6, 2.0, 11.8],
+    mapPos: [22, 76],
   },
 ];
 
@@ -187,7 +212,6 @@ export const TECH_STACK: TechCategory[] = [
     items: [
       'VS Code',
       'Git / Git CLI',
-      'Windows',
       'Vercel',
       'Render',
       'Neon Postgres',
@@ -199,97 +223,23 @@ export const TECH_STACK: TechCategory[] = [
 ];
 
 export const EXHIBITS: Exhibit[] = [
-  // ── 1. VENTURE & PROTOCOL WING (NORTH APSE) ───────────────────────────────
+  // ── 2. PROJECTS (NORTH WING) ──────────────────────────────────────────────
   {
-    id: 'graben-labs',
-    wing: 'ventures',
-    title: 'Graben Labs',
-    subtitle: 'AI & Blockchain R&D Lab',
-    role: 'Founder & Lead Researcher',
-    badge: 'Flagship Venture',
-    summary:
-      'Building Internet Capital Markets, public goods, and foundational infrastructure for Africa’s digital economy.',
-    details: [
-      'Directs applied research at the intersection of decentralized finance, AI agents, and emerging-market capital formation.',
-      'Designs open public goods and protocol tooling aimed at empowering African builders and institutional adoption.',
-    ],
-    tags: ['Web3 R&D', 'AI', 'Internet Capital Markets', 'Public Goods'],
-    links: [
-      { label: 'View on LinkedIn', url: 'https://www.linkedin.com/company/grabenlabs' },
-    ],
-    image: '/media/graben-labs-logo.jpg',
-    imageCaption: 'Graben Labs Official Emblem',
-    pedestalPosition: [-6.4, 0, -13.2],
-    accent: 'gold',
-  },
-  {
-    id: 'moxie-markets',
-    wing: 'ventures',
-    title: 'Moxie Markets',
-    subtitle: 'Prediction Market Perps on Solana',
-    role: 'Founder & Lead Product Architect',
-    badge: 'Solana Devnet',
-    summary:
-      'Prediction market perps on Solana (devnet) — long/short real-world outcomes with USDC.',
-    details: [
-      'Architected a perpetual futures engine tailored to binary and real-world event outcomes with capital-efficient USDC collateral.',
-      'Synthesizes continuous probability discovery with leveraged perp mechanics on Solana devnet.',
-    ],
-    tags: ['Solana', 'Rust', 'Anchor', 'USDC', 'Perpetuals'],
-    links: [{ label: 'Launch Moxie Markets', url: 'https://moxie.markets' }],
-    pedestalPosition: [-3.3, 0, -14.8],
-    accent: 'gold',
-  },
-  {
-    id: 'percorium',
-    wing: 'ventures',
-    title: 'Percorium',
-    subtitle: 'Tokenized Equities on Solana',
-    role: 'Lead Developer',
-    badge: 'Solana DeFi',
-    summary:
-      'Tokenized equity app on Solana integrating Jupiter liquidity routing and custom indices.',
-    details: [
-      'Integrated Jupiter liquidity routing for seamless onchain swaps into tokenized equity exposure.',
-      'Engineered custom index baskets and responsive frontend workflows in TypeScript and React.',
-    ],
-    tags: ['Solana', 'Jupiter', 'TypeScript', 'DeFi', 'Indices'],
-    links: [{ label: 'Open Percorium', url: 'https://percorium.vercel.app' }],
-    pedestalPosition: [0, 0, -15.5],
-    accent: 'terracotta',
-  },
-  {
-    id: 'sabitax',
-    wing: 'ventures',
-    title: 'Sabitax',
-    subtitle: 'Nigerian Tax Intelligence Platform',
-    role: 'Founder & Product Developer',
-    badge: 'AI + FinTech',
-    summary:
-      'Nigerian tax tool combining ML classification models, backend APIs, database schemas, and chat interfaces.',
-    details: [
-      'Pairs machine-learning transaction classification with structured Nigerian tax rules and obligations.',
-      'Delivers end-to-end backend APIs, relational database schemas, and an intuitive conversational chat interface.',
-    ],
-    tags: ['Python', 'ML Classification', 'TypeScript', 'APIs', 'PostgreSQL'],
-    links: [{ label: 'Visit Sabitax', url: 'https://sabitax.vercel.app' }],
-    pedestalPosition: [3.3, 0, -14.8],
-    accent: 'emerald',
-  },
-  {
-    id: 'myquantai',
-    wing: 'ventures',
-    title: 'MyQuantAI',
-    subtitle: 'Injective iBUILD Launch Hackathon Winner',
-    role: 'Creator & Winner',
+    id: 'injective-contributor',
+    wing: 'projects',
+    title: 'Injective Ambassador & MyQuantAI',
+    subtitle: 'Ecosystem Contributor & iBUILD Hackathon Winner',
+    role: 'Regional Community Lead · Winner, iBUILD',
+    period: 'Oct 2023–Jan 2025',
     badge: 'Hackathon Winner',
     summary:
-      'Winner of the Injective iBUILD Launch Hackathon — blending an automated agentic onchain perp trader with x402 tech and meme prediction markets.',
+      'Regional Community Lead for Injective Nigeria (Oct 2023–Jan 2025) and Winner of the Injective iBUILD Launch Hackathon with MyQuantAI.',
     details: [
-      'Prompted and deployed using Injective’s iBUILD onchain tooling.',
+      'Built MyQuantAI — an automated agentic onchain perpetual trader combining x402 technology and meme prediction markets.',
       'Publicly praised by Injective CEO Eric Chen (@ericinjective): “Love the concept!”',
+      'Scaled Injective’s regional developer and community presence across Nigeria.',
     ],
-    tags: ['Injective', 'iBUILD', 'AI Agents', 'x402', 'Prediction Markets'],
+    tags: ['Injective', 'iBUILD', 'AI Agents', 'x402', 'Community Lead'],
     links: [
       {
         label: 'View Announcement on X',
@@ -298,41 +248,115 @@ export const EXHIBITS: Exhibit[] = [
     ],
     image: '/media/ibuild-proof.webp',
     imageCaption: 'Injective CEO Eric Chen (@ericinjective) reacting to MyQuantAI: “Love the concept!”',
-    pedestalPosition: [6.4, 0, -13.2],
+    pedestalPosition: [-6.4, 0, -13.6],
     accent: 'gold',
   },
   {
+    id: 'moxie-markets',
+    wing: 'projects',
+    title: 'Moxie Markets',
+    subtitle: 'Prediction Market Perps on Solana',
+    role: 'Founder & Lead Product Architect',
+    badge: 'Solana Devnet',
+    summary:
+      'Leveraged prediction market perpetuals on Solana devnet built with Rust, Anchor, and MagicBlock ephemeral rollups using USDC/SOL collateral.',
+    details: [
+      'Built for real-world outcome trading with USDC/SOL collateral — not SocialFi, and with no planned native token.',
+      'Integrates MagicBlock ephemeral rollups for low-latency, high-throughput state updates.',
+    ],
+    tags: ['Solana', 'Rust', 'Anchor', 'MagicBlock', 'USDC/SOL'],
+    links: [{ label: 'Visit Moxie Markets', url: 'https://moxie.markets' }],
+    pedestalPosition: [-3.2, 0, -15.0],
+    accent: 'gold',
+  },
+  {
+    id: 'percorium',
+    wing: 'projects',
+    title: 'Percorium',
+    subtitle: 'Tokenized Equity App on Solana',
+    role: 'Lead Developer',
+    badge: 'Solana DeFi',
+    summary:
+      'Tokenized equity application on Solana integrating Jupiter liquidity routing and custom asset baskets.',
+    details: [
+      'Integrated Jupiter liquidity routing for seamless swaps into tokenized equity exposure.',
+      'Designed custom asset basket creation and clean portfolio tracking flows.',
+    ],
+    tags: ['Solana', 'Jupiter', 'TypeScript', 'Asset Baskets'],
+    links: [{ label: 'Open Percorium', url: 'https://percorium.vercel.app' }],
+    pedestalPosition: [0, 0, -15.6],
+    accent: 'porphyry',
+  },
+  {
+    id: 'graben-labs',
+    wing: 'projects',
+    title: 'Graben Labs',
+    subtitle: 'Web3 Venture Studio & Autonomous Agents',
+    role: 'Founder & Venture Architect',
+    badge: 'Venture Studio',
+    summary:
+      'Web3 venture studio and autonomous agent systems R&D lab building scalable digital-economy infrastructure.',
+    details: [
+      'Architects autonomous agent workflows, DeFi primitives, and emerging-market capital infrastructure.',
+    ],
+    tags: ['Venture Studio', 'Autonomous Agents', 'Web3 R&D'],
+    links: [
+      { label: 'View on LinkedIn', url: 'https://www.linkedin.com/company/grabenlabs' },
+    ],
+    image: '/media/graben-labs-logo.jpg',
+    imageCaption: 'Graben Labs Official Emblem',
+    pedestalPosition: [3.2, 0, -15.0],
+    accent: 'gold',
+  },
+  {
+    id: 'sabitax',
+    wing: 'projects',
+    title: 'Sabitax',
+    subtitle: 'Nigerian Tax Tool',
+    role: 'Founder & Product Developer',
+    badge: 'AI + FinTech',
+    summary:
+      'Nigerian tax tool combining ML classification models, backend APIs, and a conversational chat UI.',
+    details: [
+      'Applies machine learning classification to streamline Nigerian tax categorization and compliance.',
+      'End-to-end backend API architecture, relational database schema, and interactive chat interface.',
+    ],
+    tags: ['Python', 'ML Classification', 'Backend APIs', 'Chat UI'],
+    links: [{ label: 'Visit Sabitax', url: 'https://sabitax.vercel.app' }],
+    pedestalPosition: [6.4, 0, -13.6],
+    accent: 'emerald',
+  },
+  {
     id: 'academic-thesis',
-    wing: 'ventures',
-    title: 'FUTO Academic Thesis',
+    wing: 'projects',
+    title: 'Academic Thesis (FUTO)',
     subtitle: 'Leveraged Perpetual Exchange for Prediction Markets',
     role: 'Lead Author & Researcher',
     badge: 'Under Peer Review',
     summary:
-      'Design and Implementation of a Leveraged Perpetual Exchange for Decentralized Prediction Markets Using Permissible Fund Adjustment Strategy.',
+      'Leveraged Perpetual Exchange for Decentralized Prediction Markets — supervised by Engr. Dr. A. I. Erike with project partner Alugbue Obinna Kennedy.',
     details: [
-      'Supervised by Engr. Dr. A. I. Erike at Federal University of Technology, Owerri (FUTO).',
-      'Project partner: Alugbue Obinna Kennedy.',
-      'Status: Unpublished / Manuscript Under Peer Review — PDF coming soon.',
+      'Status: Unpublished / Manuscript under peer review.',
+      'Explores permissible fund adjustment strategies for solvent leveraged prediction-market perpetuals.',
     ],
     tags: ['Thesis', 'DeFi Research', 'Prediction Markets', 'Peer Review'],
     image: '/media/paul-triumph.jpg',
     imageCaption: 'FUTO Class of 2026 — “Triumph: 5 Years of Trials”',
-    pedestalPosition: [-4.9, 0, -10.8],
-    accent: 'terracotta',
+    pedestalPosition: [-3.8, 0, -11.0],
+    accent: 'porphyry',
   },
   {
     id: 'collegexyz-research',
-    wing: 'ventures',
+    wing: 'projects',
     title: 'CollegeXYZ Research Competition',
-    subtitle: 'Aave vs. Morpho Bounty · April 2026',
-    role: 'Global 2nd Runner-Up / 3rd Place',
+    subtitle: '2026 Global 2nd Runner-Up · Aave vs. Morpho',
+    role: 'Global 3rd Place Winner',
+    period: '2026',
     badge: '3rd Place Global',
     summary:
-      'Awarded Global 2nd Runner-Up (3rd Place) in the 2026 CollegeXYZ Research Competition on the Aave vs. Morpho comparative protocol bounty.',
+      'Placed Global 2nd Runner-Up / 3rd Place in the 2026 CollegeXYZ Research Competition comparing Aave vs. Morpho.',
     details: [
-      'Deep comparative analysis of lending architecture, capital efficiency, risk isolation, and market design between Aave and Morpho.',
-      'Recognized internationally in April 2026.',
+      'Evaluated lending architecture, capital efficiency, risk isolation, and market mechanics across Aave and Morpho.',
     ],
     tags: ['DeFi Research', 'Aave', 'Morpho', 'Global Award'],
     links: [
@@ -341,139 +365,126 @@ export const EXHIBITS: Exhibit[] = [
         url: 'https://x.com/college_xyz/status/2069852417618014294',
       },
     ],
-    pedestalPosition: [0, 0, -10.4],
+    pedestalPosition: [3.8, 0, -11.0],
     accent: 'sapphire',
   },
-  {
-    id: 'se-blockchain-speaker',
-    wing: 'ventures',
-    title: 'South East Blockchain & Games Week',
-    subtitle: 'Featured Speaker · September 2026',
-    role: 'Speaker',
-    period: 'Sept 2026',
-    badge: 'Keynote / Speaker',
-    summary:
-      'Addressed builders, students, and ecosystem leaders at South East Blockchain & Games Week in September 2026.',
-    details: [
-      'Shared insights on Web3 product architecture, campus ecosystem building, and African builder opportunities.',
-    ],
-    tags: ['Public Speaking', 'Blockchain', 'Gaming', 'South East Nigeria'],
-    pedestalPosition: [4.9, 0, -10.8],
-    accent: 'gold',
-  },
 
-  // ── 2. SENATE & GOVERNANCE ROTUNDA (EAST WING) ────────────────────────────
+  // ── 3. LEADERSHIP (EAST WING) ─────────────────────────────────────────────
   {
     id: 'sug-executive-26',
-    wing: 'governance',
+    wing: 'leadership',
     title: '26th FUTO SUG Executive Council',
-    subtitle: 'Public Relations Officer & Director of Information',
+    subtitle: 'PRO & Director of Information',
     role: 'Executive Officer',
-    period: 'Jan–Oct 2025 · 2025/26 Session',
+    period: 'Jan–Oct 2025',
     badge: '+450% Growth',
     summary:
-      'Rebranded and grew official SUG social media by 450% to 8,000+ followers while spearheading digital governance across campus.',
+      'Grew official SUG social media by 450% to 8,000+ followers, launched the Digital Governance Initiative, and co-organized the SUG x MTN Campus Invasion Tour (Aug 2025).',
     details: [
-      'Launched the official SUG website, WhatsApp channel, and digital suggestions box.',
-      'Spearheaded the Digital Governance Initiative (DGI), Online Townhall, Online Shop v2, and Digital Archives Series.',
-      'Co-organized the SUG x MTN Campus Invasion Tour (August 2025).',
-      'Served concurrently as South East Zonal Chairman, Tertiary Institutions Public Relations Officers (2025).',
+      'Served concurrently as South East Zonal Chairman, Tertiary Institutions PROs (2025).',
+      'Led digital rebranding, campus communications, and online civic transparency initiatives.',
     ],
     tags: ['Civic Leadership', 'Digital Governance', 'PR Strategy', 'FUTO SUG'],
     image: '/media/paul-triumph.jpg',
     imageCaption: 'Oath of Office, trophies, sash & graduation portrait',
-    pedestalPosition: [13.2, 0, -4.4],
+    pedestalPosition: [13.2, 0, -4.6],
     accent: 'gold',
   },
   {
     id: 'sug-src-25',
-    wing: 'governance',
+    wing: 'leadership',
     title: '25th FUTO SUG Assembly (SRC)',
-    subtitle: 'Students’ Representative Council · Software Engineering',
-    role: 'Elected Member (MSRC) & Committee Chair',
+    subtitle: 'Elected Representative · Software Engineering',
+    role: 'MSRC, Committee Chair & Secretary',
     period: '2024',
     badge: 'Certified Service',
     summary:
-      'Elected representative for Software Engineering Constituency, sponsoring landmark parliamentary legislation and chairing Media & Publicity.',
+      'Elected representative for Software Engineering; Chairman of Media & Publicity; Secretary of SICT Parliamentary Council.',
     details: [
-      'Chairman, House Committee on Media & Publicity; Secretary, SICT Students Parliamentary Council.',
-      'Member of Constitutional Review, Ethics & Privileges, and Traditional Affairs committees.',
-      'Sponsored two landmark acts: FUTO SUG Virtual Parliamentary Act & FUTO SUG Hall Director of Health Creation Act.',
-      'Awarded Certificate of Service on 21 Dec 2024, signed by Speaker Rt. Hon. Uzodinma Prisca Chinonyerem & Dean Prof. C. E. Orji.',
+      'Certificate of Service awarded 21 Dec 2024.',
+      'Advocated for transparent representation, parliamentary digitization, and student welfare.',
     ],
-    tags: ['Parliament', 'Legislation', 'Constitutional Review', 'SRC'],
+    tags: ['Parliament', 'SRC', 'Media & Publicity', 'SICT'],
     image: '/media/cert-src-2024.jpg',
     imageCaption: 'SRC 25th Assembly Certificate of Service (21 Dec 2024)',
-    pedestalPosition: [14.8, 0, -1.3],
-    accent: 'terracotta',
+    pedestalPosition: [14.8, 0, -1.5],
+    accent: 'porphyry',
   },
   {
-    id: 'electoral-constitutional',
-    wing: 'governance',
-    title: 'Electoral & Constitutional Leadership',
-    subtitle: 'Independent Commissions & Reforms',
-    role: 'Chairman & Electoral Officer',
-    badge: 'Governance',
+    id: 'boys-brigade',
+    wing: 'leadership',
+    title: 'Boys’ Brigade Nigeria',
+    subtitle: 'Officer (Lieutenant) · 2nd Owerri Central Company',
+    role: 'Lieutenant & SSO’s Medal Recipient',
+    period: '2022–Present',
+    badge: 'Lieutenant',
     summary:
-      'Entrusted with safeguarding democratic credibility, constitutional integrity, and transparent campus elections.',
+      'Officer holding the rank of Lieutenant in the 2nd Owerri Central Company; Best Participant (SSO’s Medal Recipient) at Imo State Council SITC (6–11 Sept 2022).',
     details: [
-      'Chairman, Independent ASES Electoral Commission.',
-      'Chairman, ASES Constitutional Review Committee.',
-      'Electoral Officer, FUTO SUG Hall Election.',
+      'Recognized for exemplary discipline, youth mentorship, and community service.',
+      'Best Participant at the Imo State Council State Integrated Leadership Training Course (SITC 2022).',
     ],
-    tags: ['Elections', 'Constitution', 'ASES', 'Transparency'],
-    pedestalPosition: [14.8, 0, 1.9],
-    accent: 'gold',
-  },
-  {
-    id: 'ecosystem-community',
-    wing: 'governance',
-    title: 'Ecosystem & Community Leadership',
-    subtitle: 'FUTO Blockchain Club, Injective & CSR',
-    role: 'Co-Founder, Regional Lead & Volunteer',
-    period: '2023–2026',
-    badge: '400+ Students',
-    summary:
-      'Scaled technical communities, humanitarian outreach, and student mentorship across FUTO and the South East.',
-    details: [
-      'Lead & Co-Founder, FUTO Blockchain Club (launched Nov 2025, grew past 400 active students).',
-      'Regional Community Lead, Injective Nigeria (Oct 2023–Jan 2025); Co-Founder, Graben Labs.',
-      'Recipient of Most Impactful Representative of the People Award; Prelims Judge, Hack4FUTO 5.0.',
-      'Spearheaded SUG Act of Love 2.0 Palliative Outreach, Suicide Prevention CSR, Tetfund Hall A Noticeboard Donation, Free ASICTS Faculty Fresher Tutorials & Night Study Marathon.',
-      'Active across Rotaract Club of FUTO, IEEE FUTO, ASES, ENACTUS, and Anglican Chapel of Light ICT/Media Unit.',
-    ],
-    tags: ['Blockchain Club', 'Injective', 'Rotaract', 'CSR', 'IEEE'],
-    image: '/media/cert-rotaract.jpg',
-    imageCaption: 'Rotaract Club of FUTO Certificate of Membership',
-    pedestalPosition: [13.2, 0, 4.9],
-    accent: 'emerald',
-  },
-  {
-    id: 'boys-brigade-sitc',
-    wing: 'governance',
-    title: 'Boys’ Brigade Nigeria (SITC 2022)',
-    subtitle: 'SSO’s Medal Recipient — Best Participant',
-    role: 'Best Participant · 2nd OCBC Company',
-    period: '6–11 Sept 2022',
-    badge: 'SSO’s Medal',
-    summary:
-      'Best Participant at the Imo State Council State Integrated Leadership Training Course (SITC 2022), earning the State Section Officer’s Medal.',
-    details: [
-      'Held at Holy Trinity Anglican Church, Oru, Ahiara Mbaise (6–11 Sept 2022).',
-      'Represented the 2nd OCBC Company.',
-    ],
-    tags: ['Leadership', 'Boys’ Brigade', 'Medal Recipient', 'Imo State'],
+    tags: ['Boys’ Brigade', 'Lieutenant', 'SSO’s Medal', 'Community Service'],
     links: [
       {
         label: 'View Post on Facebook',
         url: 'https://www.facebook.com/share/p/1HLCSHEW3h/',
       },
     ],
-    pedestalPosition: [10.8, 0, 0.3],
+    pedestalPosition: [14.8, 0, 1.7],
     accent: 'sapphire',
   },
+  {
+    id: 'rotaract-futo',
+    wing: 'leadership',
+    title: 'Rotaract Club of FUTO',
+    subtitle: 'District 9142 Nigeria · Community Service',
+    role: 'Active Member & Project Volunteer',
+    badge: 'District 9142',
+    summary:
+      'Hands-on community service across FUTO — including the FUTO Tree Planting Exercise and collaborative campus project execution.',
+    details: [
+      'Participated in the FUTO Tree Planting Exercise promoting campus sustainability.',
+      'Supported community project execution and student-led humanitarian outreach.',
+    ],
+    tags: ['Rotaract', 'District 9142', 'Tree Planting', 'CSR'],
+    image: '/media/cert-rotaract.jpg',
+    imageCaption: 'Rotaract Club of FUTO Certificate of Membership',
+    gallery: [
+      {
+        src: '/media/rotaract-tree-planting.jpg',
+        caption: 'Paul participating in the FUTO Tree Planting Exercise',
+        alt: 'Paul Uzochukwu Alajemba in safety vest planting a sapling at FUTO',
+      },
+      {
+        src: '/media/rotaract-project-execution.jpg',
+        caption: 'Rotaract Club of FUTO — Project Execution Team',
+        alt: 'Rotaract Club of FUTO members holding the Project Execution banner',
+      },
+    ],
+    pedestalPosition: [13.2, 0, 4.8],
+    accent: 'emerald',
+  },
+  {
+    id: 'futo-blockchain-club',
+    wing: 'leadership',
+    title: 'FUTO Blockchain Club & Speaking',
+    subtitle: 'Lead & Co-Founder · 400+ Active Students',
+    role: 'Co-Founder & Conference Speaker',
+    period: 'Nov 2025–Sept 2026',
+    badge: '400+ Members',
+    summary:
+      'Launched FUTO Blockchain Club in Nov 2025 (400+ active students) and spoke at South East Blockchain & Games Week (Sept 2026).',
+    details: [
+      'Mentored student builders into Solana, Injective, and Web3 research ecosystems.',
+      'Featured speaker at South East Blockchain & Games Week (Sept 2026).',
+    ],
+    tags: ['Blockchain Club', 'Speaker', 'South East Nigeria', 'Mentorship'],
+    pedestalPosition: [10.8, 0, 0.2],
+    accent: 'gold',
+  },
 
-  // ── 3. SCRIPTORIUM & PRESS GALLERY (WEST WING) ────────────────────────────
+  // ── 4. MEDIA & WRITING (WEST WING) ────────────────────────────────────────
   {
     id: 'hot-fm-owerri',
     wing: 'media',
@@ -482,180 +493,120 @@ export const EXHIBITS: Exhibit[] = [
     role: 'On-Air Broadcaster — Paul The Pundit',
     badge: 'Broadcast Radio',
     summary:
-      'Delivering sharp tactical commentary, matchday analysis, and vibrant sports storytelling on Hot 99.5 FM Owerri as Paul The Pundit.',
+      'Sports media broadcaster and tactical analyst on Hot 99.5 FM Owerri under the flagship name Paul The Pundit.',
     details: [
-      'Known across Owerri and campus airwaves for clear analysis, energy, and football insight.',
+      'Brings sharp matchday analysis, storytelling, and audience engagement to regional radio.',
     ],
-    tags: ['Radio', 'Sports Analysis', 'Hot 99.5 FM', 'Paul The Pundit'],
+    tags: ['Radio', 'Hot 99.5 FM', 'Sports Analysis', 'Paul The Pundit'],
     links: [
       {
         label: 'Watch / Follow on Facebook',
         url: 'https://www.facebook.com/share/1HD1Bd9GsK/',
       },
     ],
-    pedestalPosition: [-13.6, 0, -3.9],
-    accent: 'terracotta',
+    pedestalPosition: [-13.6, 0, -4.0],
+    accent: 'porphyry',
   },
   {
     id: 'fssj-journalism',
     wing: 'media',
     title: 'FUTO Society of Students Journalists',
     subtitle: 'FSSJ / NUJ Campus Chapter (2022–2025)',
-    role: 'Coordinator, Asst. Sec. Gen & Co-Editor',
+    role: 'Coordinator & Asst. Secretary General',
     period: '2022–2025',
     badge: 'Award of Service',
     summary:
-      'Shaped campus journalism, editorial standards, and student press advocacy across FUTO.',
+      'Coordinated campus journalism operations, editorial reviews, and student press initiatives across FUTO.',
     details: [
-      'Served as Coordinator, Assistant Secretary General, and Co-Editor.',
-      'Received Award of Service dated 13 Dec 2026, signed by President Journ. Comr. Onyeche Ihechukwu C. & Coordinator Journ. Comr. Kalagbor David C.',
+      'Awarded FSSJ / NUJ Award of Service (13 Dec 2026).',
     ],
     tags: ['Journalism', 'NUJ', 'FSSJ', 'Editorial'],
     image: '/media/cert-fssj-2026.jpg',
     imageCaption: 'FSSJ / NUJ Award of Service (13 Dec 2026)',
-    pedestalPosition: [-14.8, 0, -0.6],
+    pedestalPosition: [-14.8, 0, -0.5],
     accent: 'gold',
   },
   {
-    id: 'publications-founded',
+    id: 'publications-press',
     wing: 'media',
-    title: 'Publications Founded',
-    subtitle: 'Campus Print & Digital Press',
-    role: 'Founder & Editor',
-    badge: '3 Flagships',
+    title: 'Publications & Press',
+    subtitle: 'The Odyssey, AKUKO ALUTA & Punch News',
+    role: 'Founder & Co-Host',
+    badge: 'National Press',
     summary:
-      'Founded and directed three signature student media publications documenting campus life, advocacy, and union history.',
+      'Founder of The Odyssey & AKUKO ALUTA; co-hosted Rebuild FUTO Roads Journalism Week covered by Punch News.',
     details: [
-      'The Odyssey Weekly Online Newspaper.',
-      'AKUKO ALUTA Bulletin.',
-      'Official SUG Almanac.',
+      'Directed flagship student newspapers documenting campus affairs and advocacy.',
+      'Investigative spotlight picked up nationally by Punch News.',
     ],
-    tags: ['Publishing', 'The Odyssey', 'AKUKO ALUTA', 'Almanac'],
-    pedestalPosition: [-14.8, 0, 2.7],
-    accent: 'gold',
-  },
-  {
-    id: 'shows-and-press',
-    wing: 'media',
-    title: 'Shows & Investigative Press',
-    subtitle: 'Podcasts, Workshops & Punch News',
-    role: 'Host & Co-Host',
-    badge: 'Featured in Punch',
-    summary:
-      'Host of SUG Beyond The Books Podcast and PR PowerUp Workshop; co-hosted Rebuild FUTO Roads Journalism Week alongside national press.',
-    details: [
-      'Host of SUG Beyond The Books Podcast and PR PowerUp Communications Workshop.',
-      'Co-Host of Rebuild FUTO Roads Journalism Week with coverage by Punch News.',
-    ],
-    tags: ['Podcast', 'PR PowerUp', 'Punch News', 'Advocacy'],
+    tags: ['The Odyssey', 'AKUKO ALUTA', 'Punch News', 'Advocacy'],
     links: [
       {
         label: 'Read Punch News Coverage',
         url: 'https://punchng.com/futo-students-cry-out-over-dilapidated-access-roads-insecurity/?amp',
       },
     ],
-    pedestalPosition: [-13.2, 0, 5.2],
-    accent: 'terracotta',
+    pedestalPosition: [-14.6, 0, 3.0],
+    accent: 'porphyry',
   },
   {
     id: 'substack-writing',
     wing: 'media',
-    title: 'Essays & Writing on Substack',
+    title: 'Substack Essays',
     subtitle: '@paulthepundit',
     role: 'Author & Essayist',
-    badge: 'Read Essays',
+    badge: 'Read Writing',
     summary:
-      'Long-form reflections on technology, blockchain markets, civic leadership, sports, and building with legacy in mind.',
+      'Long-form essays covering software engineering, Web3 capital markets, leadership, football, and personal legacy.',
     details: [
-      'Read essays, threads, and ongoing dispatches directly on Substack.',
+      'Published directly at substack.com/@paulthepundit.',
     ],
-    tags: ['Substack', 'Essays', 'Commentary', 'Writing'],
+    tags: ['Substack', 'Essays', 'Commentary'],
     links: [
       { label: 'Read on Substack', url: 'https://substack.com/@paulthepundit' },
     ],
-    pedestalPosition: [-10.8, 0, 0.8],
+    pedestalPosition: [-11.0, 0, 0.2],
     accent: 'sapphire',
   },
 
-  // ── 4. ARENA & ORIGINS ATRIUM (SOUTH-WEST ALCOVE) ─────────────────────────
-  {
-    id: 'university-athletics',
-    wing: 'arena',
-    title: 'University Athletics & Mind Sports',
-    subtitle: 'Medals, Scrabble & Campus Football',
-    role: '6× Olympian · 7× Medallist · Sports Rep',
-    badge: 'Champion Record',
-    summary:
-      'A multi-sport campus competitor across track, football, table tennis, and competitive Scrabble.',
-    details: [
-      '6× FUTO SUG Olympian & 7× Medallist (Anglican Chapel of Light FUTO Games).',
-      '3× Scrabble Medallist (TRIBE FUTO Games powered by Carry1st) & FUTO Scrabble Team.',
-      'Runner-Up (SICT Dean’s Cup 2021/22), 2× Runner-Up (ASES HOD’s Cup).',
-      'Sports Rep for the Kaizen Class of 2026 Football Team.',
-    ],
-    tags: ['Athletics', 'Scrabble', 'Football', 'Table Tennis', 'Sprints'],
-    image: '/media/paul-graduate-medals.jpg',
-    imageCaption: 'Paul wearing his athletic & academic medals with B.Tech scroll',
-    pedestalPosition: [-10.4, 0, 9.6],
-    accent: 'gold',
-  },
-  {
-    id: 'chess-and-fpl',
-    wing: 'arena',
-    title: 'Chess & Broadcast Fun',
-    subtitle: 'Chess.com: Ruthlessprof',
-    role: 'Competitor & Event Host',
-    badge: 'Ruthlessprof',
-    summary:
-      'Competitive chess mind and community games organizer blending sport, charity, and friendly rivalry.',
-    details: [
-      'Chess.com handle: Ruthlessprof.',
-      'Co-Host of Blindfold Chess Charity Match featuring a Nigerian National Chess Champion.',
-      'Host of ASES Fantasy Premier League.',
-      'Also plays table tennis and sprints/runs.',
-    ],
-    tags: ['Chess', 'Ruthlessprof', 'Charity Match', 'FPL'],
-    pedestalPosition: [-12.6, 0, 11.4],
-    accent: 'sapphire',
-  },
+  // ── 5. ACHIEVEMENTS (SOUTH WING) ──────────────────────────────────────────
   {
     id: 'informatics-olympiad',
-    wing: 'arena',
+    wing: 'achievements',
     title: 'Nigerian Olympiad in Informatics',
     subtitle: '2019/2020 First Round · Imo State',
     role: 'Gold Medallist',
     period: '2019/2020',
     badge: 'State Gold',
     summary:
-      'Imo State Gold Medallist in the 2019/2020 Nigerian Olympiad in Informatics — an early spark for software engineering.',
+      'Imo State Gold Medallist in the 2019/2020 Nigerian Olympiad in Informatics.',
     details: [
-      'Verified official results record published on Scribd.',
+      'Verified official results record available online.',
     ],
-    tags: ['Gold Medal', 'Informatics', 'Olympiad', 'Origins'],
+    tags: ['Gold Medal', 'Informatics', 'Olympiad', 'Imo State'],
     links: [
       {
         label: 'View Official Result',
         url: 'https://www.scribd.com/document/587971279/2019-2020-First-Round-Olympiad-Result',
       },
     ],
-    pedestalPosition: [-10.6, 0, 13.5],
+    pedestalPosition: [-4.6, 0, 14.2],
     accent: 'gold',
   },
   {
     id: 'spelling-bee',
-    wing: 'arena',
+    wing: 'achievements',
     title: 'Nigeria Spelling Bee (17/18 Season)',
     subtitle: 'Abia State Qualifier',
-    role: 'State Qualifier & Finalist',
+    role: 'State Qualifier',
     period: '2017/2018',
     badge: 'Verified Origin',
     summary:
-      'Early national academic stage milestone as an Abia State Qualifier in the 2017/18 Nigeria Spelling Bee.',
+      'Abia State Qualifier in the 2017/18 Nigeria Spelling Bee — an early national stage milestone.',
     details: [
       'Certificate of Participation awarded to Uzochukwu Alajemba.',
-      'Also served as Sports Prefect at Alvana Model Secondary School (2020/2021).',
     ],
-    tags: ['Spelling Bee', 'Abia State', 'Alvana Model', 'Origins'],
+    tags: ['Spelling Bee', 'Abia State', 'Origins'],
     links: [
       {
         label: 'Verify on Nigeria Spelling Bee',
@@ -668,30 +619,49 @@ export const EXHIBITS: Exhibit[] = [
       {
         src: '/media/spelling-bee-stage.jpg',
         caption: 'On stage at the Nigeria Spelling Bee State Qualifier',
-        alt: 'Young Paul on stage holding microphone at Nigeria Spelling Bee',
+        alt: 'Young Paul holding microphone at Nigeria Spelling Bee',
       },
     ],
-    pedestalPosition: [-13.6, 0, 13.8],
-    accent: 'terracotta',
+    pedestalPosition: [-1.5, 0, 15.2],
+    accent: 'porphyry',
   },
   {
-    id: 'futo-education',
-    wing: 'arena',
-    title: 'FUTO Education & Honours',
-    subtitle: 'B.Tech Software Engineering · Kaizen Class of 2026',
-    role: 'Second Class Honours (Upper Division)',
-    period: '2021–2026',
-    badge: 'Class of 2026',
+    id: 'athletics-mind-sports',
+    wing: 'achievements',
+    title: 'FUTO Athletics & Mind Sports',
+    subtitle: '6× Olympian · 7× Games Medallist · Scrabble & Chess',
+    role: 'Multi-Sport Competitor',
+    badge: 'Champion Record',
     summary:
-      'Federal University of Technology, Owerri — B.Tech in Software Engineering, graduating with Second Class Honours, Upper Division.',
+      '6× SUG Olympian, 7× Anglican Chapel Games Medallist, 3× Scrabble Medallist (TRIBE Games), Chess.com (Ruthlessprof), Football (Dean’s Cup & HOD’s Cup Runner-Up), Table Tennis, and Sprinting.',
     details: [
-      'Member of the renowned Kaizen Class of 2026.',
+      'Chess.com handle: Ruthlessprof.',
+      'Consistent podium finisher across track, football, table tennis, and competitive Scrabble.',
+    ],
+    tags: ['Olympian', 'Scrabble', 'Chess', 'Football', 'Sprinting'],
+    image: '/media/paul-graduate-medals.jpg',
+    imageCaption: 'Paul wearing his athletic & academic medals with B.Tech scroll',
+    pedestalPosition: [1.6, 0, 15.2],
+    accent: 'gold',
+  },
+  {
+    id: 'education-honours',
+    wing: 'achievements',
+    title: 'Education & Academic Honours',
+    subtitle: 'B.Tech Software Engineering · FUTO',
+    role: 'Second Class Upper · Class of 2026',
+    period: '2020–2026',
+    badge: 'Kaizen 2026',
+    summary:
+      'B.Tech Software Engineering, Federal University of Technology, Owerri (Kaizen Class of 2026, Second Class Upper). High School: Sports Prefect, Alvana (2020/2021).',
+    details: [
+      'Graduated Second Class Honours, Upper Division in Software Engineering.',
       'Previously Sports Prefect at Alvana Model Secondary School (2020/2021).',
     ],
-    tags: ['FUTO', 'Software Engineering', 'Kaizen 2026', 'Upper Division'],
+    tags: ['FUTO', 'Software Engineering', 'Kaizen 2026', 'Alvana'],
     image: '/media/paul-graduate-medals.jpg',
     imageCaption: 'Graduate — Class of 2026, B.Tech Software Engineering',
-    pedestalPosition: [-8.4, 0, 12.2],
+    pedestalPosition: [4.7, 0, 14.2],
     accent: 'emerald',
   },
 ];
@@ -701,21 +671,21 @@ export const CLUB_CRESTS = [
     id: 'man-utd',
     name: 'Manchester United FC',
     motto: 'Glory, Glory',
-    primary: '#B91C1C',
+    primary: '#8B1E1E',
     secondary: '#D4AF37',
     monogram: 'MUFC',
-    position: [-14.2, 2.35, 8.2] as [number, number, number],
-    rotation: [0, Math.PI * 0.35, 0] as [number, number, number],
+    position: [-6.8, 2.35, 16.8] as [number, number, number],
+    rotation: [0, Math.PI * 0.85, 0] as [number, number, number],
   },
   {
     id: 'heartland-fc',
     name: 'Heartland FC, Owerri',
     motto: 'Naze Millionaires',
-    primary: '#1D4ED8',
-    secondary: '#F5EFE2',
+    primary: '#1A3E7A',
+    secondary: '#F4EEE3',
     monogram: 'HFC',
-    position: [-14.6, 2.35, 10.6] as [number, number, number],
-    rotation: [0, Math.PI * 0.38, 0] as [number, number, number],
+    position: [6.8, 2.35, 16.8] as [number, number, number],
+    rotation: [0, -Math.PI * 0.85, 0] as [number, number, number],
   },
 ];
 
@@ -737,7 +707,7 @@ export const SOCIAL_LINKS: SocialLink[] = [
   {
     id: 'x',
     label: 'X (Twitter)',
-    handle: '@realpauldpundit',
+    handle: '@realpauldpundit / @alajembaPRMR',
     url: 'https://x.com/realpauldpundit',
     kind: 'x',
   },
@@ -769,11 +739,26 @@ export const SOCIAL_LINKS: SocialLink[] = [
     url: 'https://substack.com/@paulthepundit',
     kind: 'substack',
   },
+];
+
+/** Fallback visitor signatures shown when D1 /api/guestbook isn't bound locally */
+export const FALLBACK_GUESTBOOK_ENTRIES: GuestbookEntry[] = [
   {
-    id: 'chess',
-    label: 'Chess.com',
-    handle: 'Ruthlessprof',
-    url: 'https://www.chess.com/member/ruthlessprof',
-    kind: 'chess',
+    id: 'seed-1',
+    name: 'Paul The Pundit',
+    message: 'Welcome to the Digital Hagia Sophia. Leave your mark on the wall.',
+    created_at: '2026-12-22T00:00:00Z',
+  },
+  {
+    id: 'seed-2',
+    name: 'FUTO Blockchain Club',
+    message: 'From Owerri to the world — proud of the legacy.',
+    created_at: '2026-12-21T18:30:00Z',
+  },
+  {
+    id: 'seed-3',
+    name: 'Graben Labs Team',
+    message: 'Shipping Internet Capital Markets & autonomous systems.',
+    created_at: '2026-12-21T14:15:00Z',
   },
 ];

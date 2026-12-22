@@ -17,9 +17,8 @@ export function DustMotes({ count = 180 }: DustMotesProps) {
     const spd = new Float32Array(count);
     const ph = new Float32Array(count);
     for (let i = 0; i < count; i++) {
-      // Distribute inside the soaring central dome and transepts
       const angle = Math.random() * Math.PI * 2;
-      const radius = Math.sqrt(Math.random()) * 13.5;
+      const radius = Math.sqrt(Math.random()) * 14.0;
       pos[i * 3] = Math.cos(angle) * radius;
       pos[i * 3 + 1] = 0.8 + Math.random() * 14.5;
       pos[i * 3 + 2] = Math.sin(angle) * radius;
@@ -47,7 +46,7 @@ export function DustMotes({ count = 180 }: DustMotesProps) {
     }
     attr.needsUpdate = true;
 
-    const targetOpacity = theme === 'golden-hour' ? 0.62 : 0.78;
+    const targetOpacity = theme === 'candlelit-dark' ? 0.78 : 0.58;
     materialRef.current.opacity = THREE.MathUtils.lerp(
       materialRef.current.opacity,
       targetOpacity,
@@ -59,11 +58,11 @@ export function DustMotes({ count = 180 }: DustMotesProps) {
     <points ref={pointsRef} geometry={geometry} frustumCulled={false}>
       <pointsMaterial
         ref={materialRef}
-        color={theme === 'golden-hour' ? '#F5D67B' : '#FFD479'}
+        color={theme === 'candlelit-dark' ? '#FFD479' : '#E8C568'}
         size={0.09}
         sizeAttenuation
         transparent
-        opacity={0.62}
+        opacity={0.78}
         depthWrite={false}
         blending={THREE.AdditiveBlending}
       />

@@ -1,5 +1,6 @@
 /** @type {import('tailwindcss').Config} */
 export default {
+  darkMode: 'class',
   content: ['./index.html', './src/**/*.{ts,tsx}'],
   future: {
     hoverOnlyWhenSupported: true,
@@ -10,15 +11,14 @@ export default {
         imperial: {
           gold: '#D4AF37',
           bright: '#F0D060',
-          deep: '#9B7B1E',
+          deep: '#8E6F1A',
         },
-        terracotta: '#8C3B2B',
-        marble: {
-          cream: '#F5EFE2',
-          warm: '#E8DEC8',
-          obsidian: '#0E1117',
-          midnight: '#161C27',
-        },
+        void: '#0B0908',
+        obsidian: '#15120F',
+        espresso: '#1B140E',
+        travertine: '#F4EEE3',
+        sand: '#B8AA96',
+        umber: '#564738',
       },
       fontFamily: {
         display: ['"Cinzel"', 'Georgia', 'serif'],

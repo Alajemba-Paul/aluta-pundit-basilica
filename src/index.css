@@ -6,21 +6,35 @@
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
-  --imperial-gold: #D4AF37;
-  --imperial-gold-bright: #F0D060;
-  --bg-light: #F5EFE2;
-  --bg-dark: #0E1117;
+
+  /* Light Mode (Sunlit Travertine — High Contrast) */
+  --bg: #F4EEE3;
+  --surface: rgba(244, 238, 227, 0.92);
+  --hairline: rgba(28, 21, 14, 0.18);
+  --text-primary: #1B140E;
+  --text-secondary: #564738;
+  --cta-bg: #1B140E;
+  --cta-fg: #F4EEE3;
+  --specular: rgba(255, 255, 255, 0.55);
+}
+
+html.dark {
+  /* Dark Mode (Default — Candlelit Twilight) */
+  --bg: #0B0908;
+  --surface: rgba(21, 18, 15, 0.9);
+  --hairline: rgba(212, 175, 55, 0.24);
+  --text-primary: #F5EFE6;
+  --text-secondary: #B8AA96;
+  --cta-bg: #D4AF37;
+  --cta-fg: #110D0A;
+  --specular: rgba(255, 255, 255, 0.12);
 }
 
 html {
   -webkit-tap-highlight-color: transparent;
   -webkit-text-size-adjust: 100%;
   overscroll-behavior: none;
-  background-color: var(--bg-light);
-}
-
-html.dark {
-  background-color: var(--bg-dark);
+  background-color: var(--bg);
 }
 
 html,
@@ -36,14 +50,9 @@ body,
 
 body {
   overscroll-behavior: none;
-  color: #1F1B16;
-  background-color: var(--bg-light);
-  transition: background-color 600ms var(--ease-out), color 400ms var(--ease-out);
-}
-
-.dark body {
-  color: #F4EFE6;
-  background-color: var(--bg-dark);
+  color: var(--text-primary);
+  background-color: var(--bg);
+  transition: background-color 500ms var(--ease-out), color 320ms var(--ease-out);
 }
 
 /* Native-feeling controls */
@@ -69,27 +78,16 @@ select {
   font-size: 16px;
 }
 
-/* Crisp press feedback */
-.press-scale {
-  transition: transform 140ms var(--ease-out), background-color 180ms var(--ease-out), border-color 180ms var(--ease-out), opacity 180ms var(--ease-out);
-}
-
-.press-scale:active {
-  transform: scale(0.97);
-}
-
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
 
-/* Contained scroll for drawers and 2D index */
 .sheet-scroll {
   overflow-y: auto;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
 }
 
-/* Subtle horizontal scroll dock without ugly scrollbars */
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
@@ -98,33 +96,35 @@ select {
   scrollbar-width: none;
 }
 
-/* Byzantine gold hairline borders */
-.gold-hairline {
-  border: 1px solid rgba(212, 175, 55, 0.32);
-}
-
-.dark .gold-hairline {
-  border: 1px solid rgba(240, 208, 96, 0.28);
-}
-
-/* Frosted glass surfaces tuned per lighting mode */
+/* Razor-sharp 1px hairline + specular inner highlight (canvasui.dev craft) */
 .glass-surface {
-  background: rgba(250, 246, 238, 0.78);
-  backdrop-filter: blur(18px) saturate(140%);
-  -webkit-backdrop-filter: blur(18px) saturate(140%);
-  border: 1px solid rgba(212, 175, 55, 0.35);
-  box-shadow: 0 12px 40px -12px rgba(45, 32, 12, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+  background: var(--surface);
+  backdrop-filter: blur(20px) saturate(135%);
+  -webkit-backdrop-filter: blur(20px) saturate(135%);
+  border: 1px solid var(--hairline);
+  box-shadow:
+    0 16px 40px -16px rgba(0, 0, 0, 0.35),
+    inset 0 1px 0 var(--specular);
 }
 
-.dark .glass-surface {
-  background: rgba(14, 17, 23, 0.78);
-  backdrop-filter: blur(18px) saturate(135%);
-  -webkit-backdrop-filter: blur(18px) saturate(135%);
-  border: 1px solid rgba(212, 175, 55, 0.28);
-  box-shadow: 0 16px 48px -12px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(240, 208, 96, 0.12);
+html.dark .glass-surface {
+  box-shadow:
+    0 20px 52px -18px rgba(0, 0, 0, 0.8),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
 }
 
-/* Safe area helpers */
+.hairline-border {
+  border: 1px solid var(--hairline);
+  box-shadow: inset 0 1px 0 var(--specular);
+}
+
+.cta-primary {
+  background-color: var(--cta-bg);
+  color: var(--cta-fg);
+  border: 1px solid transparent;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 8px 24px -10px rgba(0, 0, 0, 0.5);
+}
+
 .safe-top {
   padding-top: max(0.75rem, env(safe-area-inset-top));
 }
@@ -133,18 +133,6 @@ select {
   padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .animate-pulse,
-  .animate-spin,
-  .animate-bounce {
-    animation: none !important;
-  }
-  .press-scale {
-    transition-duration: 1ms !important;
-  }
-}
-
-/* Smooth SVG arch preloader draw */
 @keyframes archDraw {
   from {
     stroke-dashoffset: 620;
@@ -157,7 +145,7 @@ select {
 .arch-draw {
   stroke-dasharray: 620;
   stroke-dashoffset: 620;
-  animation: archDraw 1.6s var(--ease-in-out) forwards;
+  animation: archDraw 1.5s var(--ease-in-out) forwards;
 }
 
 @keyframes goldPulse {
@@ -165,7 +153,7 @@ select {
     opacity: 0.45;
   }
   50% {
-    opacity: 0.9;
+    opacity: 0.95;
   }
 }
 
@@ -173,17 +161,32 @@ select {
   animation: goldPulse 2.4s ease-in-out infinite;
 }
 
-/* Subtle Byzantine mosaic shimmer on heading accents */
-.text-gold-foil {
-  background: linear-gradient(135deg, #9B7B1E 0%, #D4AF37 38%, #F0D060 55%, #B89122 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+/* Gentle ease gradient behind lower-third editorial placard so text stays razor-sharp without a blocking box */
+.lower-third-scrim {
+  background: linear-gradient(
+    to top,
+    rgba(11, 9, 8, 0.78) 0%,
+    rgba(11, 9, 8, 0.42) 48%,
+    rgba(11, 9, 8, 0) 100%
+  );
 }
 
-.dark .text-gold-foil {
-  background: linear-gradient(135deg, #C8A12E 0%, #F0D060 45%, #FFF2B8 60%, #D4AF37 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+html:not(.dark) .lower-third-scrim {
+  background: linear-gradient(
+    to top,
+    rgba(244, 238, 227, 0.88) 0%,
+    rgba(244, 238, 227, 0.46) 52%,
+    rgba(244, 238, 227, 0) 100%
+  );
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arch-draw {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+  .gold-pulse {
+    animation: none;
+    opacity: 0.8;
+  }
 }

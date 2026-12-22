@@ -8,11 +8,10 @@ export function CameraController() {
   const { camera, gl } = useThree();
   const activeWing = useMuseumStore((s) => s.activeWing);
 
-  const currentLookAt = useRef(new THREE.Vector3(0, 2.55, 0));
-  const targetPos = useRef(new THREE.Vector3(0, 3.6, 13.8));
-  const targetLookAt = useRef(new THREE.Vector3(0, 2.55, 0));
+  const currentLookAt = useRef(new THREE.Vector3(0, 2.75, -1.6));
+  const targetPos = useRef(new THREE.Vector3(0, 3.8, 13.6));
+  const targetLookAt = useRef(new THREE.Vector3(0, 2.75, -1.6));
 
-  // Gentle drag/tilt parallax offset around current viewpoint (touch + mouse friendly)
   const dragOffset = useRef({ x: 0, y: 0 });
   const targetOffset = useRef({ x: 0, y: 0 });
   const isDragging = useRef(false);
@@ -22,7 +21,6 @@ export function CameraController() {
     const wing = WINGS.find((w) => w.id === activeWing) ?? WINGS[0];
     targetPos.current.set(...wing.cameraPosition);
     targetLookAt.current.set(...wing.cameraTarget);
-    // Reset parallax offset smoothly when gliding to a new wing
     targetOffset.current = { x: 0, y: 0 };
   }, [activeWing]);
 
@@ -42,11 +40,8 @@ export function CameraController() {
         targetOffset.current.x = THREE.MathUtils.clamp(targetOffset.current.x - dx * 2.8, -1.6, 1.6);
         targetOffset.current.y = THREE.MathUtils.clamp(targetOffset.current.y + dy * 1.4, -0.75, 0.9);
       } else if (e.pointerType === 'mouse') {
-        // Very subtle ambient mouse parallax on desktop
-        const nx = (e.clientX / window.innerWidth - 0.5) * 0.65;
-        const ny = (e.clientY / window.innerHeight - 0.5) * -0.3;
-        targetOffset.current.x = nx;
-        targetOffset.current.y = ny;
+        targetOffset.current.x = (e.clientX / window.innerWidth - 0.5) * 0.65;
+        targetOffset.current.y = (e.clientY / window.innerHeight - 0.5) * -0.3;
       }
     };
 
@@ -67,14 +62,20 @@ export function CameraController() {
     };
   }, [gl]);
 
-  useFrame((_, delta) => {
-    const dt = Math.min(delta * 3.1, 1);
+  useFrame(({ clock }, delta) => {
+    const dt = Math.min(delta * 3.0, 1);
+    const t = clock.getElapsedTime();
+
+    // Gentle 4D camera breathing
+    const breatheX = Math.sin(t * 0.35) * 0.08;
+    const breatheY = Math.cos(t * 0.45) * 0.05;
+
     dragOffset.current.x = THREE.MathUtils.lerp(dragOffset.current.x, targetOffset.current.x, dt);
     dragOffset.current.y = THREE.MathUtils.lerp(dragOffset.current.y, targetOffset.current.y, dt);
 
     const desiredPos = new THREE.Vector3(
-      targetPos.current.x + dragOffset.current.x,
-      targetPos.current.y + dragOffset.current.y * 0.65,
+      targetPos.current.x + dragOffset.current.x + breatheX,
+      targetPos.current.y + dragOffset.current.y * 0.65 + breatheY,
       targetPos.current.z,
     );
 

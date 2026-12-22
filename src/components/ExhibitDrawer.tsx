@@ -15,16 +15,11 @@ function SafeImage({
   onZoom: () => void;
 }) {
   const [failed, setFailed] = useState(false);
-
   if (failed) return null;
 
   return (
-    <figure className="group overflow-hidden rounded-xl border border-imperial-gold/25 bg-black/5 dark:bg-black/30">
-      <button
-        type="button"
-        onClick={onZoom}
-        className="relative block w-full overflow-hidden text-left"
-      >
+    <figure className="group overflow-hidden rounded-xl border border-[var(--hairline)] bg-black/5 dark:bg-black/30">
+      <button type="button" onClick={onZoom} className="relative block w-full overflow-hidden text-left">
         <img
           src={src}
           alt={alt}
@@ -32,13 +27,13 @@ function SafeImage({
           onError={() => setFailed(true)}
           className="max-h-64 w-full object-cover transition-transform duration-300 ease-out-strong group-hover:scale-[1.02]"
         />
-        <span className="absolute right-2.5 top-2.5 inline-flex items-center gap-1 rounded-full bg-black/65 px-2.5 py-1 text-[10px] font-medium text-white backdrop-blur-sm">
+        <span className="absolute right-2.5 top-2.5 inline-flex items-center gap-1 rounded-full bg-black/70 px-2.5 py-1 text-[10px] font-medium text-white backdrop-blur-sm">
           <Maximize2 className="h-3 w-3" />
           Zoom
         </span>
       </button>
       {caption && (
-        <figcaption className="px-3 py-2 font-serif text-xs italic text-[#4B4132] dark:text-[#F5EFE2]/75">
+        <figcaption className="px-3 py-2 font-serif text-xs italic text-[var(--text-secondary)]">
           {caption}
         </figcaption>
       )}
@@ -64,14 +59,13 @@ export function ExhibitDrawer() {
     <AnimatePresence>
       {selected && (
         <>
-          {/* Subtle backdrop for mobile tap-to-close */}
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
             onClick={() => selectExhibit(null)}
-            className="fixed inset-0 z-40 bg-black/25 backdrop-blur-[2px] md:bg-black/10"
+            className="fixed inset-0 z-40 bg-black/30 backdrop-blur-[2px] md:bg-black/15"
           />
 
           <motion.aside
@@ -82,52 +76,49 @@ export function ExhibitDrawer() {
             animate={{ opacity: 1, transform: 'translateY(0px)' }}
             exit={{ opacity: 0, transform: 'translateY(18px)' }}
             transition={{ duration: 0.28, ease: [0.32, 0.72, 0, 1] }}
-            className="glass-surface safe-bottom fixed bottom-0 left-0 right-0 z-50 flex max-h-[82dvh] flex-col rounded-t-2xl md:bottom-20 md:left-auto md:right-5 md:top-20 md:max-h-none md:w-[410px] md:rounded-2xl"
+            className="glass-surface safe-bottom fixed bottom-0 left-0 right-0 z-50 flex max-h-[82dvh] flex-col rounded-t-2xl md:bottom-20 md:left-auto md:right-5 md:top-[198px] md:max-h-none md:w-[400px] md:rounded-2xl"
           >
-            {/* Mobile grab handle */}
             <div className="flex justify-center pb-1 pt-2.5 md:hidden">
               <div className="h-1 w-10 rounded-full bg-imperial-gold/45" />
             </div>
 
-            {/* Header */}
-            <div className="flex items-start justify-between gap-3 border-b border-imperial-gold/20 px-5 pb-3.5 pt-2 md:pt-4">
+            <div className="flex items-start justify-between gap-3 border-b border-[var(--hairline)] px-5 pb-3.5 pt-2 md:pt-4">
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
                   {selected.badge && (
-                    <span className="rounded-full border border-imperial-gold/45 bg-imperial-gold/15 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-imperial-deep dark:text-imperial-bright">
+                    <span className="rounded-full border border-imperial-gold/45 bg-imperial-gold/15 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-imperial-deep dark:text-imperial-gold">
                       {selected.badge}
                     </span>
                   )}
                   {selected.period && (
-                    <span className="tabular-nums text-[11px] font-medium text-[#6B5D4A] dark:text-[#F5EFE2]/60">
+                    <span className="tabular-nums text-[11px] font-medium text-[var(--text-secondary)]">
                       {selected.period}
                     </span>
                   )}
                 </div>
-                <h2 className="mt-1.5 font-display text-xl font-semibold tracking-tight text-[#1F1B16] dark:text-[#F5EFE2]">
+                <h2 className="mt-1.5 font-display text-xl font-semibold tracking-tight text-[var(--text-primary)]">
                   {selected.title}
                 </h2>
-                <p className="font-serif text-sm italic text-[#635540] dark:text-[#F5EFE2]/75">
+                <p className="font-serif text-sm italic text-[var(--text-secondary)]">
                   {selected.role} · {selected.subtitle}
                 </p>
               </div>
-              <button
+              <motion.button
+                whileTap={{ scale: 0.94 }}
                 type="button"
                 onClick={() => selectExhibit(null)}
                 aria-label="Close exhibit details"
-                className="press-scale flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-imperial-gold/30 text-[#4B4132] hover:bg-imperial-gold/15 dark:text-[#F5EFE2]/80"
+                className="hairline-border flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[var(--text-secondary)]"
               >
                 <X className="h-4 w-4" />
-              </button>
+              </motion.button>
             </div>
 
-            {/* Scrollable Body */}
             <div className="sheet-scroll flex-1 space-y-4 px-5 py-4">
-              <p className="max-w-[65ch] text-sm leading-relaxed text-[#2C251C] dark:text-[#F5EFE2]/90">
+              <p className="max-w-[65ch] text-sm leading-relaxed text-[var(--text-primary)]">
                 {selected.summary}
               </p>
 
-              {/* Primary lazy image */}
               {selected.image && (
                 <SafeImage
                   src={selected.image}
@@ -139,7 +130,6 @@ export function ExhibitDrawer() {
                 />
               )}
 
-              {/* Additional gallery items */}
               {selected.gallery?.map((item) => (
                 <SafeImage
                   key={item.src}
@@ -150,9 +140,8 @@ export function ExhibitDrawer() {
                 />
               ))}
 
-              {/* Key Highlights */}
               {selected.details.length > 0 && (
-                <ul className="space-y-2 border-t border-imperial-gold/15 pt-3.5 text-sm leading-relaxed text-[#3B3226] dark:text-[#F5EFE2]/80">
+                <ul className="space-y-2 border-t border-[var(--hairline)] pt-3.5 text-sm leading-relaxed text-[var(--text-secondary)]">
                   {selected.details.map((line, i) => (
                     <li key={i} className="flex gap-2.5">
                       <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-imperial-gold" />
@@ -162,13 +151,12 @@ export function ExhibitDrawer() {
                 </ul>
               )}
 
-              {/* Tags */}
               {selected.tags.length > 0 && (
                 <div className="flex flex-wrap gap-1.5 pt-1">
                   {selected.tags.map((tag) => (
                     <span
                       key={tag}
-                      className="rounded-md border border-imperial-gold/25 bg-imperial-gold/10 px-2 py-0.5 text-[11px] font-medium text-[#5A471E] dark:text-[#F0D060]"
+                      className="hairline-border rounded-md bg-imperial-gold/10 px-2 py-0.5 text-[11px] font-medium text-[var(--text-primary)]"
                     >
                       {tag}
                     </span>
@@ -177,16 +165,15 @@ export function ExhibitDrawer() {
               )}
             </div>
 
-            {/* Footer Action Links */}
             {selected.links && selected.links.length > 0 && (
-              <div className="flex flex-wrap gap-2 border-t border-imperial-gold/20 px-5 py-3.5">
+              <div className="flex flex-wrap gap-2 border-t border-[var(--hairline)] px-5 py-3.5">
                 {selected.links.map((link) => (
                   <a
                     key={link.url}
                     href={link.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="press-scale inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-imperial-gold/55 bg-imperial-gold/20 px-4 py-2.5 text-xs font-semibold tracking-wide text-[#2A2008] hover:bg-imperial-gold/30 dark:text-[#FFF0B8]"
+                    className="cta-primary inline-flex flex-1 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-semibold tracking-wide transition-transform active:scale-[0.97]"
                   >
                     <span>{link.label}</span>
                     <ExternalLink className="h-3.5 w-3.5" />
