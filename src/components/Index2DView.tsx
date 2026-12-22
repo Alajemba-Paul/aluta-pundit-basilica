@@ -9,6 +9,7 @@ import {
   WINGS,
 } from '../data/museumData';
 import { useMuseumStore } from '../store/useMuseumStore';
+import { SocialMedallion } from './SocialMedallions';
 
 export function Index2DView() {
   const selectExhibit = useMuseumStore((s) => s.selectExhibit);
@@ -24,7 +25,7 @@ export function Index2DView() {
   const handleCopyEmail = async () => {
     try {
       await navigator.clipboard.writeText(IDENTITY.email);
-      showToast('Email copied to clipboard');
+      showToast('Email inscribed to clipboard');
     } catch {
       showToast(IDENTITY.email);
     }
@@ -44,33 +45,24 @@ export function Index2DView() {
             <button
               type="button"
               onClick={() => openLightbox(IDENTITY.portrait, IDENTITY.fullName)}
-              className="h-20 w-20 shrink-0 overflow-hidden rounded-full border-2 border-imperial-gold shadow-lg transition-transform active:scale-95"
+              className="h-20 w-20 shrink-0 overflow-hidden rounded-full border-2 border-[#D4AF37] shadow-lg transition-transform active:scale-95"
             >
-              <img
-                src={IDENTITY.portrait}
-                alt={IDENTITY.fullName}
-                className="h-full w-full object-cover"
-              />
+              <img src={IDENTITY.portrait} alt={IDENTITY.fullName} className="h-full w-full object-cover" />
             </button>
             <div>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-imperial-deep dark:text-imperial-gold">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#8E6F1A] dark:text-[#D4AF37]">
                 2D Index · {IDENTITY.location}
               </p>
               <h1 className="mt-1 font-display text-3xl font-semibold tracking-tight text-[var(--text-primary)]">
                 {IDENTITY.fullName}
               </h1>
-              <p className="mt-1 text-sm text-[var(--text-secondary)]">
-                {IDENTITY.subtitle}
-              </p>
+              <p className="mt-1 text-sm text-[var(--text-secondary)]">{IDENTITY.subtitle}</p>
             </div>
           </div>
 
           <div className="mt-5 grid gap-3 border-t border-[var(--hairline)] pt-5 sm:grid-cols-2">
             {IDENTITY.epigraphs.map((quote, idx) => (
-              <blockquote
-                key={idx}
-                className="font-serif text-base italic text-[var(--text-primary)]/90"
-              >
+              <blockquote key={idx} className="font-serif text-base italic text-[var(--text-primary)]/90">
                 “{quote}”
               </blockquote>
             ))}
@@ -103,8 +95,8 @@ export function Index2DView() {
           return (
             <section key={wing.id} className="space-y-4">
               <div className="border-b border-[var(--hairline)] pb-2">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-imperial-deep dark:text-imperial-gold">
-                  {wing.compass} Wing
+                <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#8E6F1A] dark:text-[#D4AF37]">
+                  {wing.roomTitle}
                 </p>
                 <h2 className="font-display text-2xl font-semibold text-[var(--text-primary)]">
                   {wing.label}
@@ -116,14 +108,11 @@ export function Index2DView() {
 
               <div className="grid gap-4 sm:grid-cols-2">
                 {items.map((item) => (
-                  <article
-                    key={item.id}
-                    className="glass-surface flex flex-col justify-between rounded-2xl p-5"
-                  >
+                  <article key={item.id} className="glass-surface flex flex-col justify-between rounded-2xl p-5">
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
                         {item.badge && (
-                          <span className="rounded-full border border-imperial-gold/45 bg-imperial-gold/15 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-imperial-deep dark:text-imperial-gold">
+                          <span className="rounded-full border border-[#D4AF37]/45 bg-[#D4AF37]/12 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#8E6F1A] dark:text-[#D4AF37]">
                             {item.badge}
                           </span>
                         )}
@@ -136,9 +125,7 @@ export function Index2DView() {
                       <h3 className="mt-2 font-display text-lg font-semibold text-[var(--text-primary)]">
                         {item.title}
                       </h3>
-                      <p className="font-serif text-sm italic text-[var(--text-secondary)]">
-                        {item.role}
-                      </p>
+                      <p className="font-serif text-sm italic text-[var(--text-secondary)]">{item.role}</p>
                       <p className="mt-2 text-sm leading-relaxed text-[var(--text-primary)]/90">
                         {item.summary}
                       </p>
@@ -148,7 +135,7 @@ export function Index2DView() {
                       <button
                         type="button"
                         onClick={() => selectExhibit(item)}
-                        className="cta-primary rounded-lg px-3 py-1.5 text-xs font-semibold transition-transform active:scale-95"
+                        className="specular-press cta-primary rounded-md px-3 py-1.5 text-xs font-semibold transition-transform active:scale-95"
                       >
                         Inspect Exhibit
                       </button>
@@ -158,10 +145,10 @@ export function Index2DView() {
                           href={link.url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="hairline-border inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-medium text-[var(--text-primary)]"
+                          className="specular-press hairline-border inline-flex items-center gap-1 rounded-md px-3 py-1.5 text-xs font-medium text-[var(--text-primary)]"
                         >
                           <span>{link.label}</span>
-                          <ExternalLink className="h-3 w-3 text-imperial-gold" />
+                          <ExternalLink className="h-3 w-3 text-[#8E6F1A] dark:text-[#D4AF37]" />
                         </a>
                       ))}
                     </div>
@@ -171,7 +158,7 @@ export function Index2DView() {
 
               {wing.id === 'projects' && (
                 <div className="glass-surface rounded-2xl p-5">
-                  <h3 className="font-display text-base font-semibold text-imperial-deep dark:text-imperial-gold">
+                  <h3 className="font-display text-base font-semibold text-[#8E6F1A] dark:text-[#D4AF37]">
                     Tech Stack Mosaic
                   </h3>
                   <div className="mt-3 grid gap-4 sm:grid-cols-2">
@@ -184,7 +171,7 @@ export function Index2DView() {
                           {cat.items.map((tech) => (
                             <span
                               key={tech}
-                              className="hairline-border rounded-md bg-imperial-gold/10 px-2.5 py-1 text-xs font-medium text-[var(--text-primary)]"
+                              className="hairline-border rounded-md bg-[#D4AF37]/10 px-2.5 py-1 text-xs font-medium text-[var(--text-primary)]"
                             >
                               {tech}
                             </span>
@@ -199,10 +186,7 @@ export function Index2DView() {
               {wing.id === 'achievements' && (
                 <div className="flex flex-wrap gap-3">
                   {CLUB_CRESTS.map((crest) => (
-                    <div
-                      key={crest.id}
-                      className="glass-surface inline-flex items-center gap-2.5 rounded-full px-4 py-2 text-xs"
-                    >
+                    <div key={crest.id} className="glass-surface inline-flex items-center gap-2.5 rounded-full px-4 py-2 text-xs">
                       <span
                         className="flex h-6 w-6 items-center justify-center rounded-full text-[9px] font-bold"
                         style={{ backgroundColor: crest.primary, color: crest.secondary }}
@@ -210,9 +194,7 @@ export function Index2DView() {
                         {crest.monogram.slice(0, 2)}
                       </span>
                       <span className="font-medium text-[var(--text-primary)]">{crest.name}</span>
-                      <span className="font-serif italic text-[var(--text-secondary)]">
-                        · {crest.motto}
-                      </span>
+                      <span className="font-serif italic text-[var(--text-secondary)]">· {crest.motto}</span>
                     </div>
                   ))}
                 </div>
@@ -225,17 +207,17 @@ export function Index2DView() {
         <section className="glass-surface rounded-2xl p-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-imperial-deep dark:text-imperial-gold">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#8E6F1A] dark:text-[#D4AF37]">
                 South-East Alcove
               </p>
               <h2 className="mt-1 font-display text-2xl font-semibold text-[var(--text-primary)]">
-                Guestbook — Visitor Wall
+                Guestbook
               </h2>
             </div>
             <button
               type="button"
               onClick={() => setGuestbookOpen(true)}
-              className="cta-primary inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold tracking-wide transition-transform active:scale-95"
+              className="specular-press cta-primary inline-flex items-center gap-2 rounded-md px-4 py-2 text-xs font-semibold tracking-wide transition-transform active:scale-95"
             >
               <Feather className="h-3.5 w-3.5" />
               Sign the Wall
@@ -243,13 +225,8 @@ export function Index2DView() {
           </div>
           <div className="mt-4 grid gap-3 sm:grid-cols-3">
             {guestbookEntries.slice(0, 3).map((e) => (
-              <div
-                key={e.id}
-                className="hairline-border rounded-xl bg-black/[0.02] p-3.5 dark:bg-white/[0.02]"
-              >
-                <p className="font-display text-xs font-semibold text-[var(--text-primary)]">
-                  {e.name}
-                </p>
+              <div key={e.id} className="hairline-border rounded-xl bg-black/[0.02] p-3.5 dark:bg-white/[0.02]">
+                <p className="font-display text-xs font-semibold text-[var(--text-primary)]">{e.name}</p>
                 <p className="mt-1 font-serif text-sm italic text-[var(--text-secondary)]">
                   “{e.message || 'Visited the Basilica.'}”
                 </p>
@@ -258,26 +235,27 @@ export function Index2DView() {
           </div>
         </section>
 
-        {/* Contact Section */}
+        {/* Contact Exit Altar with Official Medallions */}
         <section className="glass-surface rounded-2xl p-6">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-imperial-deep dark:text-imperial-gold">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#8E6F1A] dark:text-[#D4AF37]">
             Exit Altar
           </p>
           <h2 className="mt-1 font-display text-2xl font-semibold text-[var(--text-primary)]">
             Contact
           </h2>
 
-          <div className="mt-4 flex flex-wrap items-center gap-2">
+          <div className="mt-4 flex flex-wrap items-center gap-2.5">
             <a
               href={`mailto:${IDENTITY.email}`}
-              className="cta-primary rounded-xl px-4 py-2 text-xs font-semibold"
+              className="specular-press cta-primary inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold"
             >
+              <SocialMedallion kind="email" className="h-5 w-5 border-current bg-transparent" />
               {IDENTITY.email}
             </a>
             <button
               type="button"
               onClick={handleCopyEmail}
-              className="hairline-border inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-medium text-[var(--text-primary)]"
+              className="specular-press hairline-border inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-medium text-[var(--text-primary)]"
             >
               <Copy className="h-3.5 w-3.5" />
               Copy Email
@@ -291,13 +269,14 @@ export function Index2DView() {
                 href={s.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="hairline-border flex items-center justify-between gap-2 rounded-xl bg-black/[0.02] px-3 py-2.5 dark:bg-white/[0.02]"
+                className="specular-press group hairline-border flex items-center gap-2.5 rounded-xl bg-black/[0.02] px-3 py-2.5 dark:bg-white/[0.02]"
               >
-                <div className="min-w-0">
+                <SocialMedallion kind={s.kind} />
+                <div className="min-w-0 flex-1">
                   <p className="text-xs font-semibold text-[var(--text-primary)]">{s.label}</p>
                   <p className="truncate text-[11px] text-[var(--text-secondary)]">{s.handle}</p>
                 </div>
-                <ExternalLink className="h-3.5 w-3.5 shrink-0 text-imperial-gold" />
+                <ExternalLink className="h-3.5 w-3.5 shrink-0 text-[#8E6F1A] opacity-60 group-hover:opacity-100 dark:text-[#D4AF37]" />
               </a>
             ))}
           </div>

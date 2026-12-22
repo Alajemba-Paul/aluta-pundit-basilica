@@ -14,6 +14,12 @@ interface LightboxState {
   caption?: string;
 }
 
+interface PointerImpulse {
+  x: number;
+  y: number;
+  timestamp: number;
+}
+
 interface MuseumState {
   activeWing: WingId;
   theme: LightingTheme;
@@ -23,9 +29,12 @@ interface MuseumState {
   guestbookEntries: GuestbookEntry[];
   guestbookMode: 'live' | 'local-preview';
   guestbookLoaded: boolean;
+  newlySignedId: string | number | null;
   lightbox: LightboxState | null;
   toastMessage: string | null;
   sceneReady: boolean;
+  introComplete: boolean;
+  firstPointerImpulse: PointerImpulse | null;
 
   setActiveWing: (wing: WingId) => void;
   toggleTheme: () => void;
@@ -38,30 +47,36 @@ interface MuseumState {
   closeLightbox: () => void;
   showToast: (message: string) => void;
   setSceneReady: (ready: boolean) => void;
+  completeIntro: () => void;
+  triggerFirstPointerImpulse: (x: number, y: number) => void;
 }
 
 let toastTimer: number | undefined;
+let newSignTimer: number | undefined;
 
 export const useMuseumStore = create<MuseumState>((set, get) => ({
   activeWing: 'home',
-  theme: 'candlelit-dark', // Default: Candlelit Twilight Dark Mode
+  theme: 'candlelit-dark',
   viewMode: '3d',
   selectedExhibit: null,
   guestbookOpen: false,
   guestbookEntries: FALLBACK_GUESTBOOK_ENTRIES,
   guestbookMode: 'local-preview',
   guestbookLoaded: false,
+  newlySignedId: null,
   lightbox: null,
   toastMessage: null,
   sceneReady: false,
+  introComplete: false,
+  firstPointerImpulse: null,
 
-  setActiveWing: (wing) => set({ activeWing: wing }),
+  setActiveWing: (wing) => set({ activeWing: wing, introComplete: true }),
   toggleTheme: () =>
     set((s) => ({
       theme: s.theme === 'candlelit-dark' ? 'sunlit-travertine' : 'candlelit-dark',
     })),
   toggleViewMode: () =>
-    set((s) => ({ viewMode: s.viewMode === '3d' ? '2d' : '3d' })),
+    set((s) => ({ viewMode: s.viewMode === '3d' ? '2d' : '3d', introComplete: true })),
   selectExhibit: (selectedExhibit) => set({ selectedExhibit }),
   setGuestbookOpen: (guestbookOpen) => set({ guestbookOpen }),
 
@@ -97,7 +112,8 @@ export const useMuseumStore = create<MuseumState>((set, get) => ({
     set({ guestbookLoaded: true, guestbookMode: 'local-preview' });
   },
 
-  prependGuestbookEntry: (entry, mode) =>
+  prependGuestbookEntry: (entry, mode) => {
+    if (newSignTimer) window.clearTimeout(newSignTimer);
     set((s) => {
       const next = [entry, ...s.guestbookEntries];
       const nextMode = mode ?? s.guestbookMode;
@@ -108,8 +124,10 @@ export const useMuseumStore = create<MuseumState>((set, get) => ({
           // ignore
         }
       }
-      return { guestbookEntries: next, guestbookMode: nextMode };
-    }),
+      return { guestbookEntries: next, guestbookMode: nextMode, newlySignedId: entry.id };
+    });
+    newSignTimer = window.setTimeout(() => set({ newlySignedId: null }), 2600);
+  },
 
   openLightbox: (src, caption) => set({ lightbox: { src, caption } }),
   closeLightbox: () => set({ lightbox: null }),
@@ -121,4 +139,9 @@ export const useMuseumStore = create<MuseumState>((set, get) => ({
     }, 2800);
   },
   setSceneReady: (sceneReady) => set({ sceneReady }),
+  completeIntro: () => set({ introComplete: true }),
+  triggerFirstPointerImpulse: (x, y) => {
+    if (get().firstPointerImpulse) return;
+    set({ firstPointerImpulse: { x, y, timestamp: performance.now() } });
+  },
 }));

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { CLUB_CRESTS, IDENTITY, type WingId } from '../data/museumData';
+import { usePrefersReducedMotion } from '../hooks/usePreferences';
 import { useMuseumStore } from '../store/useMuseumStore';
 import {
   createArchPlaqueTexture,
@@ -69,8 +70,10 @@ function PortraitMedallion() {
     };
   }, []);
 
+  const reducedMotion = usePrefersReducedMotion();
+
   useFrame(({ clock }) => {
-    if (!frameRef.current) return;
+    if (!frameRef.current || reducedMotion) return;
     frameRef.current.position.y = 3.05 + Math.sin(clock.getElapsedTime() * 0.65) * 0.045;
   });
 
@@ -117,6 +120,8 @@ function PortraitMedallion() {
 function Chandelier() {
   const groupRef = useRef<THREE.Group>(null);
   const theme = useMuseumStore((s) => s.theme);
+  const firstPointerImpulse = useMuseumStore((s) => s.firstPointerImpulse);
+  const reducedMotion = usePrefersReducedMotion();
   const isDark = theme === 'candlelit-dark';
 
   const lampsOuter = useMemo(() => {
@@ -138,10 +143,17 @@ function Chandelier() {
   }, []);
 
   useFrame(({ clock }) => {
-    if (!groupRef.current) return;
+    if (!groupRef.current || reducedMotion) return;
     const t = clock.getElapsedTime();
+    let boost = 0;
+    if (firstPointerImpulse) {
+      const elapsed = (performance.now() - firstPointerImpulse.timestamp) * 0.001;
+      if (elapsed < 2.2) {
+        boost = (1 - elapsed / 2.2) * Math.sin(elapsed * 4.2) * 0.045;
+      }
+    }
     groupRef.current.rotation.y = Math.sin(t * 0.14) * 0.055;
-    groupRef.current.rotation.z = Math.sin(t * 0.22) * 0.012;
+    groupRef.current.rotation.z = Math.sin(t * 0.22) * 0.012 + boost;
   });
 
   return (

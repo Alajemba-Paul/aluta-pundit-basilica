@@ -180,13 +180,113 @@ html:not(.dark) .lower-third-scrim {
   );
 }
 
+/* Physical stone plaque resting on the mosaic floor */
+.stone-plaque {
+  transform: perspective(920px) rotateX(9deg);
+  transform-origin: center bottom;
+  background: linear-gradient(
+    180deg,
+    rgba(248, 243, 234, 0.94) 0%,
+    rgba(232, 222, 206, 0.96) 100%
+  );
+  border: 1px solid rgba(28, 21, 14, 0.22);
+  box-shadow:
+    0 24px 48px -18px rgba(28, 21, 14, 0.42),
+    0 2px 0 rgba(28, 21, 14, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.72),
+    inset 0 0 0 1px rgba(212, 175, 55, 0.36);
+}
+
+html.dark .stone-plaque {
+  background: linear-gradient(
+    180deg,
+    rgba(26, 21, 17, 0.9) 0%,
+    rgba(16, 13, 10, 0.94) 100%
+  );
+  border: 1px solid rgba(212, 175, 55, 0.34);
+  box-shadow:
+    0 28px 60px -18px rgba(0, 0, 0, 0.88),
+    0 2px 0 rgba(0, 0, 0, 0.7),
+    inset 0 1px 0 rgba(240, 208, 96, 0.24),
+    inset 0 0 0 1px rgba(212, 175, 55, 0.16);
+}
+
+/* Thin gold-outlined architectural button that physically depresses into the plaque */
+.architectural-cta {
+  border: 1px solid #D4AF37;
+  color: #1B140E;
+  background: rgba(212, 175, 55, 0.14);
+  box-shadow:
+    0 2px 0 rgba(142, 111, 26, 0.32),
+    inset 0 1px 0 rgba(255, 255, 255, 0.32);
+  transition: transform 140ms var(--ease-out), box-shadow 140ms var(--ease-out), background-color 180ms var(--ease-out);
+}
+
+html.dark .architectural-cta {
+  border: 1px solid rgba(212, 175, 55, 0.72);
+  color: #F5EFE6;
+  background: rgba(212, 175, 55, 0.1);
+  box-shadow:
+    0 2px 0 rgba(0, 0, 0, 0.65),
+    inset 0 1px 0 rgba(240, 208, 96, 0.22);
+}
+
+.architectural-cta:active {
+  transform: translateY(1.5px) scale(0.985);
+  box-shadow:
+    0 0 0 rgba(0, 0, 0, 0.4),
+    inset 0 2px 6px rgba(0, 0, 0, 0.28);
+  background: rgba(212, 175, 55, 0.24);
+}
+
+/* Soft gold specular flash on press matching chandelier temperature */
+.specular-press {
+  position: relative;
+  overflow: hidden;
+}
+
+.specular-press::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 50%, rgba(255, 212, 121, 0.28) 0%, transparent 72%);
+  opacity: 0;
+  transition: opacity 220ms var(--ease-out);
+}
+
+.specular-press:active::after {
+  opacity: 1;
+  transition-duration: 60ms;
+}
+
+@keyframes plaqueShimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+.skeleton-plaque {
+  background: linear-gradient(
+    90deg,
+    rgba(212, 175, 55, 0.05) 0%,
+    rgba(212, 175, 55, 0.16) 50%,
+    rgba(212, 175, 55, 0.05) 100%
+  );
+  background-size: 200% 100%;
+  animation: plaqueShimmer 1.8s linear infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .arch-draw {
     animation: none;
     stroke-dashoffset: 0;
   }
-  .gold-pulse {
+  .gold-pulse,
+  .skeleton-plaque {
     animation: none;
     opacity: 0.8;
+  }
+  .stone-plaque {
+    transform: none;
   }
 }

@@ -1,0 +1,11 @@
+# Cloudflare Pages / D1 Binding Snippet (v2.1)
+# Paste this into your Cloudflare Pages wrangler.toml or use wrangler.jsonc
+
+name = "paul-the-pundit-basilica"
+compatibility_date = "2026-12-01"
+pages_build_output_dir = "dist"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "paul-guestbook"
+database_id = "YOUR_DATABASE_ID"

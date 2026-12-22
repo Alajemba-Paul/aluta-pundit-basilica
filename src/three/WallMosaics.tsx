@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { EXHIBITS } from '../data/museumData';
+import { usePrefersReducedMotion } from '../hooks/usePreferences';
 import { useMuseumStore } from '../store/useMuseumStore';
 
 interface WallFrameSpec {
@@ -35,9 +36,17 @@ const WALL_FRAMES: WallFrameSpec[] = [
     id: 'wf-tree',
     exhibitId: 'rotaract-futo',
     src: '/media/rotaract-tree-planting.jpg',
-    position: [18.6, 3.3, 4.1],
+    position: [18.5, 3.3, 3.7],
     rotation: [0, -Math.PI / 2 - 0.14, 0],
-    size: [2.3, 2.6],
+    size: [2.1, 2.4],
+  },
+  {
+    id: 'wf-project-exec',
+    exhibitId: 'rotaract-futo',
+    src: '/media/rotaract-project-execution.jpg',
+    position: [17.7, 3.3, 6.7],
+    rotation: [0, -Math.PI / 2 - 0.28, 0],
+    size: [2.5, 2.0],
   },
   // West Wing (Media & Writing): FSSJ Award of Service & Triumph Portrait
   {
@@ -174,6 +183,7 @@ function FramedMosaic({ spec }: { spec: WallFrameSpec }) {
 export function FloorLightSweep() {
   const matRef = useRef<THREE.ShaderMaterial>(null);
   const theme = useMuseumStore((s) => s.theme);
+  const reducedMotion = usePrefersReducedMotion();
 
   const uniforms = useMemo(
     () => ({
@@ -186,7 +196,9 @@ export function FloorLightSweep() {
 
   useFrame(({ clock }) => {
     if (!matRef.current) return;
-    matRef.current.uniforms.uTime.value = clock.getElapsedTime();
+    if (!reducedMotion) {
+      matRef.current.uniforms.uTime.value = clock.getElapsedTime();
+    }
     matRef.current.uniforms.uIntensity.value = theme === 'candlelit-dark' ? 0.11 : 0.075;
   });
 

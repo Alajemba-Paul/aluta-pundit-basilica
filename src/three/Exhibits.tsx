@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber';
 import { Html } from '@react-three/drei';
 import * as THREE from 'three';
 import { EXHIBITS, type Exhibit } from '../data/museumData';
+import { usePrefersReducedMotion } from '../hooks/usePreferences';
 import { useMuseumStore } from '../store/useMuseumStore';
 
 const ACCENT_HEX: Record<NonNullable<Exhibit['accent']>, string> = {
@@ -15,16 +16,20 @@ const ACCENT_HEX: Record<NonNullable<Exhibit['accent']>, string> = {
 /** Compact, wrapped Byzantine museum plaque label — zero horizontal overflow on 390px screens */
 function compactPlaqueLabel(title: string): string {
   return title
+    .replace('Injective Ambassador & Ecosystem Contributor', 'Injective · MyQuantAI')
     .replace('Injective Ambassador & MyQuantAI', 'Injective · MyQuantAI')
-    .replace('FUTO Blockchain Club & Speaking', 'FUTO Blockchain Club')
-    .replace('FUTO Society of Students Journalists', 'FSSJ / NUJ')
-    .replace('Nigerian Olympiad in Informatics', 'Informatics Olympiad')
-    .replace('Nigeria Spelling Bee (17/18 Season)', 'Nigeria Spelling Bee')
+    .replace("Boys' Brigade Nigeria (Officer & Community Service)", "Boys' Brigade (Lt.)")
+    .replace('Rotaract Club of FUTO (Community Service)', 'Rotaract Club FUTO')
+    .replace('FUTO Society of Students Journalists (FSSJ / NUJ)', 'FSSJ / NUJ')
+    .replace('2019/2020 Nigerian Olympiad in Informatics', 'Informatics Olympiad')
+    .replace('2017/18 Nigeria Spelling Bee (Abia State Qualifier)', 'Nigeria Spelling Bee')
     .replace('26th FUTO SUG Executive Council', '26th SUG Executive')
     .replace('25th FUTO SUG Assembly (SRC)', '25th SUG Assembly')
-    .replace('CollegeXYZ Research Competition', 'CollegeXYZ Research')
+    .replace('CollegeXYZ Research Competition (2026)', 'CollegeXYZ Research')
+    .replace('South East Blockchain & Games Week', 'SE Blockchain Week')
+    .replace('South East Zonal Chairman', 'SE Zonal Chair')
     .replace('FUTO Athletics & Mind Sports', 'Athletics & Games')
-    .replace('Education & Academic Honours', 'Education · FUTO');
+    .replace('Academic Thesis (FUTO)', 'FUTO Thesis');
 }
 
 function MuseumPlinth({ exhibit }: { exhibit: Exhibit }) {
@@ -32,6 +37,7 @@ function MuseumPlinth({ exhibit }: { exhibit: Exhibit }) {
   const scanRingRef = useRef<THREE.Mesh>(null);
   const [hovered, setHovered] = useState(false);
 
+  const reducedMotion = usePrefersReducedMotion();
   const selectExhibit = useMuseumStore((s) => s.selectExhibit);
   const selectedId = useMuseumStore((s) => s.selectedExhibit?.id);
   const activeWing = useMuseumStore((s) => s.activeWing);
@@ -60,17 +66,18 @@ function MuseumPlinth({ exhibit }: { exhibit: Exhibit }) {
   useFrame(({ clock }, delta) => {
     const t = clock.getElapsedTime();
     if (frameRef.current) {
-      frameRef.current.position.y = 2.02 + Math.sin(t * 1.15 + phase) * 0.055;
-      frameRef.current.rotation.y += delta * (hovered || isSelected ? 0.95 : 0.28);
-      frameRef.current.rotation.x = Math.sin(t * 0.55 + phase) * 0.14;
+      if (!reducedMotion) {
+        frameRef.current.position.y = 2.02 + Math.sin(t * 1.15 + phase) * 0.055;
+        frameRef.current.rotation.y += delta * (hovered || isSelected ? 0.95 : 0.28);
+        frameRef.current.rotation.x = Math.sin(t * 0.55 + phase) * 0.14;
+      }
       const targetScale = hovered || isSelected ? 1.12 : 1.0;
       frameRef.current.scale.lerp(
         new THREE.Vector3(targetScale, targetScale, targetScale),
         delta * 8,
       );
     }
-    if (scanRingRef.current) {
-      // Continuous sweeping vertical 4D scan ring across the museum artifact
+    if (scanRingRef.current && !reducedMotion) {
       const sweep = ((t * 0.55 + phase) % 1) * 0.72 - 0.36;
       scanRingRef.current.position.y = 2.02 + sweep;
     }

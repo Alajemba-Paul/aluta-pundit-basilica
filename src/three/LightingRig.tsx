@@ -1,6 +1,7 @@
 import { useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
+import { usePrefersReducedMotion } from '../hooks/usePreferences';
 import { useMuseumStore } from '../store/useMuseumStore';
 
 interface LightingRigProps {
@@ -20,6 +21,7 @@ const LIGHT_SUN = new THREE.Color('#FFD996');
 export function LightingRig({ isMobile }: LightingRigProps) {
   const { scene } = useThree();
   const theme = useMuseumStore((s) => s.theme);
+  const reducedMotion = usePrefersReducedMotion();
 
   const ambientRef = useRef<THREE.AmbientLight>(null);
   const hemiRef = useRef<THREE.HemisphereLight>(null);
@@ -58,9 +60,12 @@ export function LightingRig({ isMobile }: LightingRigProps) {
     const t = clock.getElapsedTime();
     const isDark = theme === 'candlelit-dark';
 
-    // Subtle 4D organic candle flicker & slow clerestory sunbeam drift
-    const flicker = 1 + Math.sin(t * 5.2) * 0.04 + Math.sin(t * 11.7) * 0.025;
-    if (beamGroupRef.current) {
+    // Subtle 4D organic candle flicker & slow clerestory sunbeam drift (frozen on reduced motion)
+    const entryRamp = reducedMotion ? 1 : Math.min(1, Math.max(0.18, t / 2.2));
+    const flicker = reducedMotion
+      ? 1
+      : 1 + Math.sin(t * 5.2) * 0.04 + Math.sin(t * 11.7) * 0.025;
+    if (beamGroupRef.current && !reducedMotion) {
       beamGroupRef.current.rotation.y = Math.sin(t * 0.08) * 0.14;
     }
 
@@ -91,7 +96,7 @@ export function LightingRig({ isMobile }: LightingRigProps) {
     if (chandelierLightRef.current) {
       chandelierLightRef.current.intensity = THREE.MathUtils.lerp(
         chandelierLightRef.current.intensity,
-        (isDark ? 48 : 16) * flicker,
+        (isDark ? 48 : 16) * flicker * entryRamp,
         dt,
       );
     }
@@ -109,7 +114,7 @@ export function LightingRig({ isMobile }: LightingRigProps) {
       southLightRef.current.intensity = THREE.MathUtils.lerp(southLightRef.current.intensity, isDark ? 20 : 9, dt);
     }
 
-    beamMat.opacity = THREE.MathUtils.lerp(beamMat.opacity, isDark ? 0.032 : 0.072, dt);
+    beamMat.opacity = THREE.MathUtils.lerp(beamMat.opacity, (isDark ? 0.032 : 0.072) * entryRamp, dt);
     beamMat.color.lerp(isDark ? new THREE.Color('#FFB85C') : new THREE.Color('#FFE09E'), dt);
   });
 

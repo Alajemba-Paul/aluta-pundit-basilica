@@ -1,6 +1,7 @@
 import { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
+import { usePrefersReducedMotion } from '../hooks/usePreferences';
 import { useMuseumStore } from '../store/useMuseumStore';
 
 interface DustMotesProps {
@@ -11,6 +12,8 @@ export function DustMotes({ count = 180 }: DustMotesProps) {
   const pointsRef = useRef<THREE.Points>(null);
   const materialRef = useRef<THREE.PointsMaterial>(null);
   const theme = useMuseumStore((s) => s.theme);
+  const firstPointerImpulse = useMuseumStore((s) => s.firstPointerImpulse);
+  const reducedMotion = usePrefersReducedMotion();
 
   const { positions, speeds, phases } = useMemo(() => {
     const pos = new Float32Array(count * 3);
@@ -36,17 +39,33 @@ export function DustMotes({ count = 180 }: DustMotesProps) {
 
   useFrame(({ clock }, delta) => {
     if (!pointsRef.current || !materialRef.current) return;
-    const t = clock.getElapsedTime();
-    const attr = geometry.getAttribute('position') as THREE.BufferAttribute;
-    for (let i = 0; i < count; i++) {
-      let y = attr.getY(i) + speeds[i] * delta * 0.6;
-      if (y > 15.5) y = 0.8;
-      const x = attr.getX(i) + Math.sin(t * 0.35 + phases[i]) * 0.0025;
-      attr.setXY(i, x, y);
-    }
-    attr.needsUpdate = true;
+    if (!reducedMotion) {
+      const t = clock.getElapsedTime();
+      const attr = geometry.getAttribute('position') as THREE.BufferAttribute;
 
-    const targetOpacity = theme === 'candlelit-dark' ? 0.78 : 0.58;
+      // Ambient reaction: motes drift subtly toward first pointer movement for ~2s
+      let impulseX = 0;
+      let impulseY = 0;
+      if (firstPointerImpulse) {
+        const elapsed = (performance.now() - firstPointerImpulse.timestamp) * 0.001;
+        if (elapsed < 2.0) {
+          const decay = 1 - elapsed / 2.0;
+          impulseX = firstPointerImpulse.x * 0.012 * decay;
+          impulseY = firstPointerImpulse.y * 0.008 * decay;
+        }
+      }
+
+      for (let i = 0; i < count; i++) {
+        let y = attr.getY(i) + speeds[i] * delta * 0.6 + impulseY;
+        if (y > 15.5) y = 0.8;
+        if (y < 0.6) y = 14.5;
+        const x = attr.getX(i) + Math.sin(t * 0.35 + phases[i]) * 0.0025 + impulseX;
+        attr.setXY(i, x, y);
+      }
+      attr.needsUpdate = true;
+    }
+
+    const targetOpacity = theme === 'candlelit-dark' ? 0.78 : 0.56;
     materialRef.current.opacity = THREE.MathUtils.lerp(
       materialRef.current.opacity,
       targetOpacity,

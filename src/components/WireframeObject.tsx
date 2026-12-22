@@ -129,7 +129,7 @@ const DEFAULTS: Required<WireframeObjectOptions> = {
   lineWidth: 1.15,
   opacity: 1,
   creaseAngle: 30,
-  hiddenLines: 0.22,
+  hiddenLines: 0.24,
   topology: 0.14,
   nodes: true,
   nodeSize: 2.35,
@@ -137,7 +137,7 @@ const DEFAULTS: Required<WireframeObjectOptions> = {
   glow: 0.65,
   depthFade: 0.5,
   scan: 0.85,
-  scanSpeed: 1.2,
+  scanSpeed: 1.15,
   depth: 0.16,
   bevel: 0.15,
   background: '',
@@ -814,25 +814,48 @@ function createWireframeObject(
 
   let raf = 0;
   let destroyed = false;
+  let isVisible = true;
+  const reducedMq = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let reducedMotion = reducedMq.matches;
+  const onReducedChange = (e: MediaQueryListEvent) => {
+    reducedMotion = e.matches;
+    controls.autoRotate = !reducedMotion && opts.autoRotate;
+    if (!raf && isVisible && !destroyed) render();
+  };
+  reducedMq.addEventListener('change', onReducedChange);
+  controls.autoRotate = !reducedMotion && opts.autoRotate;
+
+  const io =
+    typeof IntersectionObserver !== 'undefined'
+      ? new IntersectionObserver(
+          (entries) => {
+            isVisible = entries.some((entry) => entry.isIntersecting);
+            if (isVisible && !raf && !destroyed) {
+              raf = requestAnimationFrame(render);
+            }
+          },
+          { threshold: 0.05 },
+        )
+      : null;
+  io?.observe(canvas);
+
   const start = performance.now();
   const normalMatrix = new THREE.Matrix3();
 
-  const render = () => {
-    if (destroyed) return;
-    raf = requestAnimationFrame(render);
-    const t = (performance.now() - start) * 0.001;
+  const drawFrame = (t: number) => {
     controls.update();
 
+    const motionScale = reducedMotion ? 0 : 1;
     pivot.position.set(
       opts.xOffset,
-      opts.yOffset + Math.sin(t * opts.floatSpeed) * 0.06 * opts.floatIntensity,
+      opts.yOffset + Math.sin(t * opts.floatSpeed) * 0.06 * opts.floatIntensity * motionScale,
       0,
     );
-    pivot.rotation.x = Math.sin(t * 0.7) * 0.06 * opts.rotationIntensity;
+    pivot.rotation.x = Math.sin(t * 0.7) * 0.06 * opts.rotationIntensity * motionScale;
     pivot.updateMatrixWorld(true);
     normalMatrix.getNormalMatrix(pivot.matrixWorld);
 
-    const scanPos = ((t * opts.scanSpeed * 0.35) % 1.4) - 0.2;
+    const scanPos = reducedMotion ? 0.5 : ((t * opts.scanSpeed * 0.35) % 1.4) - 0.2;
     const centerDist = camera.position.length();
 
     const syncUniforms = (m: THREE.RawShaderMaterial) => {
@@ -858,6 +881,17 @@ function createWireframeObject(
     renderer.render(scene, camera);
   };
 
+  const render = () => {
+    if (destroyed) return;
+    if (!isVisible) {
+      raf = 0;
+      return;
+    }
+    const t = (performance.now() - start) * 0.001;
+    drawFrame(t);
+    raf = requestAnimationFrame(render);
+  };
+
   render();
 
   return {
@@ -866,6 +900,8 @@ function createWireframeObject(
     destroy: () => {
       destroyed = true;
       cancelAnimationFrame(raf);
+      io?.disconnect();
+      reducedMq.removeEventListener('change', onReducedChange);
       ro.disconnect();
       controls.dispose();
       clearMeshes();
