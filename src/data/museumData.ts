@@ -7,6 +7,9 @@ export type SectionId =
   | 'guestbook'
   | 'contact';
 
+export type ProjectCategory = 'All' | 'Solana & DeFi' | 'AI & Tooling' | 'Research';
+export type LeadershipCategory = 'All' | 'Governance' | 'Community Service' | 'Web3';
+
 export interface MediaAsset {
   src: string;
   caption: string;
@@ -18,15 +21,23 @@ export interface ProjectLink {
   url: string;
 }
 
+export interface ImpactMetric {
+  id: string;
+  headline: string;
+  highlight: string;
+  role: string;
+  statement: string;
+}
+
 export interface ProjectItem {
   id: string;
   title: string;
   role: string;
   description: string;
+  category: Exclude<ProjectCategory, 'All'>;
   period?: string;
   featured?: boolean;
   verified?: boolean;
-  meta?: string[];
   link?: ProjectLink;
   image?: string;
   imageCaption?: string;
@@ -38,8 +49,11 @@ export interface EntryItem {
   id: string;
   title: string;
   role: string;
+  subheader?: string;
+  category?: Exclude<LeadershipCategory, 'All'>;
   period?: string;
   description: string;
+  bullets?: string[];
   link?: ProjectLink;
   image?: string;
   imageCaption?: string;
@@ -71,6 +85,20 @@ export const NAV_ITEMS: { id: SectionId; label: string; shortLabel: string }[] =
   { id: 'contact', label: 'Contact', shortLabel: 'Contact' },
 ];
 
+export const PROJECT_FILTERS: ProjectCategory[] = [
+  'All',
+  'Solana & DeFi',
+  'AI & Tooling',
+  'Research',
+];
+
+export const LEADERSHIP_FILTERS: LeadershipCategory[] = [
+  'All',
+  'Governance',
+  'Community Service',
+  'Web3',
+];
+
 export const IDENTITY = {
   fullName: 'Paul Uzochukwu Alajemba',
   brand: 'Paul The Pundit',
@@ -83,11 +111,32 @@ export const IDENTITY = {
     "Own your actions because any legacy that isn't tied to a name is bound to die.",
     'Accepting failure as inevitable, not desirable, is what truly redefines success.',
   ],
-  metrics: [
-    { value: 450, suffix: '%', label: 'SUG Social Growth' },
-    { value: 400, suffix: '+', label: 'Club Members' },
-    { value: 6, suffix: 'x', label: 'SUG Olympian' },
-  ],
+  xyzImpact: [
+    {
+      id: 'olympiad-gold',
+      highlight: '#1',
+      headline: 'Imo State Gold Medallist',
+      role: 'Nigerian Olympiad in Informatics (2019/2020)',
+      statement:
+        'Ranked #1 in Imo State at the national algorithmic programming qualifiers by mastering competitive C++ problem solving under timed exam conditions.',
+    },
+    {
+      id: 'sug-growth',
+      highlight: '450%',
+      headline: 'Social Growth',
+      role: '26th FUTO SUG PRO',
+      statement:
+        'Grew official student union reach by 450% (to 8,000+ followers) in 10 months by overhauling brand identity, launching a dedicated website/WhatsApp channel, and executing the Digital Governance Initiative.',
+    },
+    {
+      id: 'blockchain-club',
+      highlight: '400+',
+      headline: 'Active Members',
+      role: 'Lead & Co-Founder, FUTO Blockchain Club',
+      statement:
+        "Scaled FUTO's premier Web3 community from zero to 400+ active student builders (Nov 2025) by running hands-on workshops, ecosystem partnerships, and builder meetups.",
+    },
+  ] as ImpactMetric[],
 };
 
 export const PROJECTS: ProjectItem[] = [
@@ -95,6 +144,7 @@ export const PROJECTS: ProjectItem[] = [
     id: 'graben-labs',
     title: 'Graben Labs',
     role: 'Founder, Lead & Venture Architect',
+    category: 'AI & Tooling',
     description:
       "AI & Blockchain R&D Lab building Internet Capital Markets, public goods, and infrastructure for Africa's digital economy",
     featured: true,
@@ -108,6 +158,7 @@ export const PROJECTS: ProjectItem[] = [
     id: 'moxie-markets',
     title: 'Moxie Markets',
     role: 'Founder & Lead Product Architect',
+    category: 'Solana & DeFi',
     description:
       'Prediction market perps on Solana (devnet) — long/short real-world outcomes with USDC. Built with Rust & Anchor.',
     featured: true,
@@ -119,6 +170,7 @@ export const PROJECTS: ProjectItem[] = [
     id: 'percorium',
     title: 'Percorium',
     role: 'Lead Developer',
+    category: 'Solana & DeFi',
     description:
       'Tokenized equity app on Solana integrating Jupiter liquidity routing and asset baskets.',
     featured: true,
@@ -129,6 +181,7 @@ export const PROJECTS: ProjectItem[] = [
     id: 'sabitax',
     title: 'Sabitax',
     role: 'Founder & Product Developer',
+    category: 'AI & Tooling',
     description:
       'Nigerian tax tool combining ML classification models, backend APIs, database schemas, and chat interfaces.',
     featured: true,
@@ -139,6 +192,7 @@ export const PROJECTS: ProjectItem[] = [
     id: 'injective-ambassador',
     title: 'Injective Ambassador & Ecosystem Contributor',
     role: 'Regional Community Lead & iBUILD Winner',
+    category: 'Solana & DeFi',
     period: 'Oct 2023–Jan 2025',
     verified: true,
     description:
@@ -154,9 +208,10 @@ export const PROJECTS: ProjectItem[] = [
     id: 'academic-thesis',
     title: 'Academic Thesis (FUTO)',
     role: 'Lead Author',
+    category: 'Research',
     period: 'Under peer review',
     description:
-      'Design and Implementation of a Leveraged Perpetual Exchange for Decentralized Prediction Markets Using Permissible Fund Adjustment Strategy (Supervisor: Engr. Dr. A. I. Erike; partner: Alugbue Obinna Kennedy). Status: Unpublished / Manuscript under peer review.',
+      'Design and Implementation of a Leveraged Perpetual Exchange for Decentralized Prediction Markets Using Permissible Fund Adjustment Strategy. Status: Unpublished / Manuscript under peer review.',
     image: '/media/paul-triumph.jpg',
     imageCaption: 'FUTO Class of 2026',
   },
@@ -164,6 +219,7 @@ export const PROJECTS: ProjectItem[] = [
     id: 'collegexyz-research',
     title: 'CollegeXYZ Research Competition (2026)',
     role: 'Global 2nd Runner-Up / 3rd Place',
+    category: 'Research',
     period: 'April 2026',
     verified: true,
     description: 'Global 2nd Runner-Up / 3rd Place (Aave vs. Morpho bounty, April 2026).',
@@ -205,9 +261,15 @@ export const LEADERSHIP: EntryItem[] = [
     id: 'sug-exec-26',
     title: '26th FUTO SUG Executive Council',
     role: 'PRO & Director of Information',
+    category: 'Governance',
     period: 'Jan–Oct 2025',
     description:
-      'Rebranded & grew socials 450% (8,000+ followers), Digital Governance Initiative, website, co-organized SUG x MTN Campus Invasion Tour (Aug 2025).',
+      'Grew official SUG social media reach by 450% (to 8,000+ followers) within 10 months by rebranding union communications and deploying a multi-channel strategy.',
+    bullets: [
+      'Grew official SUG social media reach by 450% (to 8,000+ followers) within 10 months by rebranding union communications and deploying a multi-channel strategy (website, WhatsApp channel, and digital suggestion box).',
+      'Digitized student-government transparency by launching the Digital Governance Initiative (DGI), Online Townhall, Online Shop v2, and Digital Archives Series to serve the entire campus community.',
+      'Drove peak campus engagement by co-organizing the SUG x MTN Campus Invasion Tour (Aug 2025) and coordinating university-wide publicity across student press outlets.',
+    ],
     image: '/media/paul-triumph.jpg',
     imageCaption: 'Oath of Office and graduation honors',
   },
@@ -215,19 +277,46 @@ export const LEADERSHIP: EntryItem[] = [
     id: 'sug-src-25',
     title: '25th FUTO SUG Assembly (SRC)',
     role: 'Elected Representative (Software Engineering)',
+    category: 'Governance',
     period: '2024',
     description:
-      'Chairman, Media & Publicity Committee; Secretary, SICT Parliamentary Council.',
+      'Authored and sponsored the FUTO SUG Virtual Parliamentary Act and the FUTO SUG Hall Director of Health Creation Act.',
+    bullets: [
+      'Represented the Software Engineering constituency in the student legislature by authoring and sponsoring the FUTO SUG Virtual Parliamentary Act and the FUTO SUG Hall Director of Health Creation Act.',
+      'Strengthened parliamentary reporting as Chairman, House Committee on Media & Publicity and Secretary, SICT Students Parliamentary Council, ensuring timely public access to legislative proceedings.',
+      'Shaped union governance by serving across the Constitutional Review, Ethics & Privileges, and Traditional Affairs committees, earning the Most Impactful Representative of the People Award.',
+    ],
     image: '/media/cert-src-2024.jpg',
     imageCaption: 'SRC 25th Assembly Certificate of Service (21 Dec 2024)',
   },
   {
+    id: 'futo-blockchain-club',
+    title: 'FUTO Blockchain Club',
+    role: 'Lead & Co-Founder',
+    category: 'Web3',
+    period: 'Nov 2025 – Present',
+    description:
+      "Built the university's fastest-growing Web3 hub from scratch, scaling membership to 400+ active students.",
+    bullets: [
+      "Built the university's fastest-growing Web3 hub from scratch, scaling membership to 400+ active students by organizing recurring technical onboarding sessions and developer study groups.",
+      'Connected student builders to global ecosystems by leveraging prior experience as Injective Nigeria Regional Community Lead and Injective Ambassador to facilitate hackathon readiness and ecosystem awareness.',
+      'Expanded regional visibility by speaking at South East Blockchain & Games Week (Sept 2026) and mentoring peers across Solana, DeFi research, and smart contract engineering.',
+    ],
+  },
+  {
     id: 'boys-brigade',
-    title: "Boys' Brigade Nigeria (Officer & Community Service)",
-    role: 'Officer, Rank: Lieutenant · 2nd Owerri Central Company',
+    title: "Boys' Brigade Nigeria",
+    role: 'Officer (Rank: Lieutenant), 2nd Owerri Central Company',
+    subheader: 'Community Service',
+    category: 'Community Service',
     period: '6–11 Sept 2022',
     description:
-      "Best Participant (SSO's Medal Recipient), Imo State Council SITC (6–11 Sept 2022, Holy Trinity Anglican Church, Oru, Ahiara Mbaise).",
+      "Best Participant (SSO's Medal Recipient) at the Imo State Council SITC (6–11 Sept 2022).",
+    bullets: [
+      "Earned Best Participant (SSO's Medal Recipient) at the Imo State Council State Integrated Leadership Training Course (SITC 2022, 6–11 Sept 2022) by ranking top among peer trainees in leadership, drill, and civic discipline.",
+      'Mentored and drilled youth members across the 2nd Owerri Central Company as a commissioned Lieutenant, reinforcing structured teamwork, ethics, and community responsibility.',
+      'Supported local church and community outreach initiatives through coordinated service programs and disciplined organizational leadership.',
+    ],
     link: {
       label: 'View on Facebook',
       url: 'https://www.facebook.com/share/p/1HLCSHEW3h/',
@@ -235,10 +324,17 @@ export const LEADERSHIP: EntryItem[] = [
   },
   {
     id: 'rotaract-futo',
-    title: 'Rotaract Club of FUTO (Community Service)',
-    role: 'District 9142 Nigeria',
+    title: 'Rotaract Club of FUTO',
+    role: 'Active Member (District 9142 Nigeria)',
+    subheader: 'Community Service',
+    category: 'Community Service',
     description:
-      'Participated in the FUTO Tree Planting Exercise and community project execution.',
+      'Active community service and campus sustainability initiatives across District 9142 Nigeria.',
+    bullets: [
+      'Contributed to campus environmental sustainability by actively executing the FUTO Tree Planting Exercise alongside fellow Rotaractors.',
+      'Supported community development and fellowship execution across District 9142 service projects, backed by official membership certification.',
+      'Strengthened cross-campus civic impact by bridging student leadership networks with Rotaract outreach goals.',
+    ],
     image: '/media/cert-rotaract.jpg',
     imageCaption: 'Rotaract Club of FUTO Certificate of Membership',
     gallery: [
@@ -253,27 +349,6 @@ export const LEADERSHIP: EntryItem[] = [
         alt: 'Rotaract Club of FUTO members holding Project Execution banner',
       },
     ],
-  },
-  {
-    id: 'futo-blockchain-club',
-    title: 'FUTO Blockchain Club',
-    role: 'Lead & Co-Founder',
-    period: 'Nov 2025',
-    description: 'Launched Nov 2025, 400+ active students.',
-  },
-  {
-    id: 'se-zonal-chair',
-    title: 'South East Zonal Chairman',
-    role: 'Tertiary Institutions PROs',
-    period: '2025',
-    description: 'South East Zonal Chairman: Tertiary Institutions PROs (2025).',
-  },
-  {
-    id: 'se-blockchain-speaker',
-    title: 'South East Blockchain & Games Week',
-    role: 'Speaker',
-    period: 'Sept 2026',
-    description: 'Speaker: South East Blockchain & Games Week (Sept 2026).',
   },
 ];
 

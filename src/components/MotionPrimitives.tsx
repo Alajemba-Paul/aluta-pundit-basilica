@@ -111,7 +111,7 @@ export function TiltProjectCard({
           ? 'transform 60ms linear'
           : 'transform 280ms cubic-bezier(0.22, 1, 0.36, 1)',
       }}
-      className={`group relative cursor-pointer overflow-hidden rounded-lg bg-[var(--surface)] p-5 text-left transition-colors active:scale-[0.985] ${className}`}
+      className={`obsidian-card group relative cursor-pointer overflow-hidden rounded-lg p-5 text-left active:scale-[0.985] ${className}`}
     >
       {/* Subtle cursor glare overlay */}
       <div

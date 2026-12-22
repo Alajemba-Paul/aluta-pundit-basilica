@@ -180,7 +180,7 @@ export function GuestbookSection({ onToast }: GuestbookSectionProps) {
                 delay: Math.min(idx * 0.03, 0.24),
                 ease: [0.22, 1, 0.36, 1],
               }}
-              className="rounded-lg bg-[var(--surface)] p-4"
+              className="obsidian-card rounded-lg p-4"
             >
               <div className="flex items-baseline justify-between gap-2">
                 <h3 className="truncate text-sm font-medium text-[var(--text-primary)]">

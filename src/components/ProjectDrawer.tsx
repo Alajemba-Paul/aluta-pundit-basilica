@@ -121,6 +121,17 @@ export function ProjectDrawer({
                 {data.description}
               </p>
 
+              {selected.kind === 'entry' && selected.data.bullets && selected.data.bullets.length > 0 && (
+                <ul className="space-y-2.5 text-sm leading-relaxed text-[var(--text-secondary)]">
+                  {selected.data.bullets.map((bullet, i) => (
+                    <li key={i} className="flex gap-2.5">
+                      <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#D4AF37]" />
+                      <span>{bullet}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+
               {/* Show flat archival photo only when not represented by wireframe hologram */}
               {data.image && !wireframeSrc && (
                 <ArchivalImage

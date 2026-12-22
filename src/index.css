@@ -10,25 +10,31 @@
   --bg: #F6F4EF;
   --surface: #FFFFFF;
   --surface-subtle: #ECE9E1;
+  --card-border: rgba(20, 18, 16, 0.1);
   --hairline: rgba(20, 18, 16, 0.1);
   --text-primary: #141210;
   --text-secondary: #5A564E;
   --accent: #C9442E;
   --gold: #9A7B1E;
+  --emerald: #059669;
   --blueprint: rgba(20, 18, 16, 0.06);
+  --dot-color: rgba(20, 18, 16, 0.06);
 }
 
 html.dark {
-  /* Dark Mode (Locked Default) */
-  --bg: #0A0A0B;
-  --surface: #121215;
-  --surface-subtle: #18181C;
-  --hairline: rgba(244, 241, 236, 0.09);
+  /* Rich Layered Obsidian Palette (NOT pure black) */
+  --bg: #0A0B0E;
+  --surface: #121419;
+  --surface-subtle: #181B22;
+  --card-border: rgba(255, 255, 255, 0.08);
+  --hairline: rgba(255, 255, 255, 0.08);
   --text-primary: #F4F1EC;
   --text-secondary: #9C9A95;
   --accent: #E0533C;
   --gold: #D4AF37;
+  --emerald: #34D399;
   --blueprint: rgba(244, 241, 236, 0.045);
+  --dot-color: rgba(255, 255, 255, 0.045);
 }
 
 html {
@@ -90,6 +96,60 @@ select {
   padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
 }
 
+/* Subtle hairline dot mesh behind the canvas */
+.ambient-dot-mesh {
+  background-image: radial-gradient(var(--dot-color) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+@keyframes ambientDriftA {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(4%, 3%) scale(1.06); }
+}
+
+@keyframes ambientDriftB {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(-4%, -3%) scale(1.05); }
+}
+
+.ambient-wash-terracotta {
+  background: radial-gradient(circle at 22% 18%, rgba(200, 75, 49, 0.06), transparent 55%);
+  animation: ambientDriftA 22s ease-in-out infinite;
+}
+
+.ambient-wash-gold {
+  background: radial-gradient(circle at 78% 82%, rgba(212, 175, 55, 0.05), transparent 55%);
+  animation: ambientDriftB 26s ease-in-out infinite;
+}
+
+html:not(.dark) .ambient-wash-terracotta {
+  background: radial-gradient(circle at 22% 18%, rgba(200, 75, 49, 0.05), transparent 55%);
+}
+html:not(.dark) .ambient-wash-gold {
+  background: radial-gradient(circle at 78% 82%, rgba(154, 123, 30, 0.045), transparent 55%);
+}
+
+/* Elevated card with crisp subtle border shifting gently on hover/focus */
+.obsidian-card {
+  background-color: var(--surface);
+  border: 1px solid var(--card-border);
+  transition: border-color 220ms var(--ease-out), background-color 220ms var(--ease-out), transform 220ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .obsidian-card:hover {
+    border-color: rgba(212, 175, 55, 0.35);
+  }
+  .obsidian-card-terracotta:hover {
+    border-color: rgba(224, 83, 60, 0.35);
+  }
+}
+
+.obsidian-card:focus-visible {
+  border-color: rgba(212, 175, 55, 0.45);
+  outline: none;
+}
+
 /* Ultra-faint blueprint grid visible only during Agentic Build phase */
 .blueprint-grid {
   background-image:
@@ -106,7 +166,6 @@ select {
   transform: scale(0.97);
 }
 
-/* Subtle organic shimmer strictly for primary CTAs */
 @keyframes subtleShimmer {
   0% { background-position: -180% 0; }
   100% { background-position: 180% 0; }
@@ -123,7 +182,6 @@ select {
   animation: subtleShimmer 4.2s ease-in-out infinite;
 }
 
-/* Skeleton loader shimmer */
 @keyframes skelPulse {
   0% { background-position: -200% 0; }
   100% { background-position: 200% 0; }
@@ -140,23 +198,32 @@ select {
   animation: skelPulse 1.4s ease-in-out infinite;
 }
 
-/* Scrollbar containment for drawers */
+@keyframes cursorBlink {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+
+.terminal-caret {
+  animation: cursorBlink 1s step-end infinite;
+}
+
 .sheet-scroll {
   overflow-y: auto;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
 }
 
-/* Subtle active floating dock frost */
 .dock-surface {
-  background: rgba(18, 18, 21, 0.86);
+  background: rgba(18, 20, 25, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.08);
   backdrop-filter: blur(16px) saturate(140%);
   -webkit-backdrop-filter: blur(16px) saturate(140%);
-  box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.07);
 }
 
 html:not(.dark) .dock-surface {
-  background: rgba(255, 255, 255, 0.88);
+  background: rgba(255, 255, 255, 0.9);
+  border: 1px solid rgba(20, 18, 16, 0.1);
   box-shadow: 0 12px 28px -12px rgba(20, 18, 16, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.9);
 }
 
@@ -164,8 +231,11 @@ html:not(.dark) .dock-surface {
   html {
     scroll-behavior: auto;
   }
+  .ambient-wash-terracotta,
+  .ambient-wash-gold,
   .cta-shimmer,
-  .skeleton-surface {
+  .skeleton-surface,
+  .terminal-caret {
     animation: none;
   }
 }
