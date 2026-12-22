@@ -70,9 +70,9 @@ export async function onRequestGet(context: EventContext<Env>): Promise<Response
 
     const { results } = await context.env.DB.prepare(
       `SELECT id, name, message, created_at
-       FROM guestbook_entries
+       FROM guestbook
        ORDER BY created_at DESC, id DESC
-       LIMIT 60`,
+       LIMIT 80`,
     ).all<GuestbookRow>();
 
     return new Response(JSON.stringify({ entries: results ?? [] }), {
@@ -81,7 +81,7 @@ export async function onRequestGet(context: EventContext<Env>): Promise<Response
     });
   } catch {
     return new Response(
-      JSON.stringify({ error: 'Unable to load visitor wall inscriptions right now.' }),
+      JSON.stringify({ error: 'Unable to load guestbook sheet right now.' }),
       { status: 500, headers: JSON_HEADERS },
     );
   }
@@ -116,26 +116,25 @@ export async function onRequestPost(context: EventContext<Env>): Promise<Respons
       });
     }
 
-    // Privacy-safe one-way SHA-256 hash — raw IPs are never stored or returned
     const ip = extractClientIp(context.request);
-    const ipHash = await sha256Hex(`paul-the-pundit-basilica::${ip}`);
+    const ipHash = await sha256Hex(`paul-the-pundit-pinboard::${ip}`);
 
     const existing = await context.env.DB.prepare(
-      `SELECT id FROM guestbook_entries WHERE ip_hash = ? LIMIT 1`,
+      `SELECT id FROM guestbook WHERE ip_hash = ? LIMIT 1`,
     )
       .bind(ipHash)
       .first<{ id: number }>();
 
     if (existing) {
       return new Response(
-        JSON.stringify({ error: 'Your mark is already inscribed on the wall.' }),
+        JSON.stringify({ error: 'You already signed this sheet.' }),
         { status: 409, headers: JSON_HEADERS },
       );
     }
 
     const createdAt = new Date().toISOString();
     const insertResult = await context.env.DB.prepare(
-      `INSERT INTO guestbook_entries (name, message, ip_hash, created_at)
+      `INSERT INTO guestbook (name, message, ip_hash, created_at)
        VALUES (?, ?, ?, ?)`,
     )
       .bind(name, message, ipHash, createdAt)
@@ -156,12 +155,12 @@ export async function onRequestPost(context: EventContext<Env>): Promise<Respons
     const msg = err instanceof Error ? err.message : '';
     if (msg.includes('UNIQUE')) {
       return new Response(
-        JSON.stringify({ error: 'Your mark is already inscribed on the wall.' }),
+        JSON.stringify({ error: 'You already signed this sheet.' }),
         { status: 409, headers: JSON_HEADERS },
       );
     }
     return new Response(
-      JSON.stringify({ error: 'Could not inscribe your mark. Please try again.' }),
+      JSON.stringify({ error: 'Could not save signature. Please try again.' }),
       { status: 500, headers: JSON_HEADERS },
     );
   }

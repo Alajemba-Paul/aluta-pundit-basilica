@@ -4,13 +4,19 @@
 
 :root {
   --bg: #0A0B0E;
-  --panel: #141210;
-  --panel-raised: #1B1815;
-  --line: rgba(244, 241, 236, 0.12);
-  --line-gold: #D4AF37;
+  --surface: #121419;
+  --surface-raised: #181B22;
+  --hairline: rgba(255, 255, 255, 0.08);
+  --hairline-strong: rgba(255, 255, 255, 0.16);
   --text-primary: #F4F1EC;
-  --text-secondary: #A49B8E;
-  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --text-secondary: #9C9A95;
+  --gold: #D4AF37;
+  --terracotta: #E0533C;
+  --paper: #F4EFE6;
+  --paper-ink: #1B140E;
+  --paper-muted: #5C4E3F;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-drawer: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 html {
@@ -68,36 +74,87 @@ select {
   -webkit-overflow-scrolling: touch;
 }
 
-/* Solid stone/ink panels — NO backdrop-blur glass, strict 10px radius */
-.museum-panel {
-  background-color: var(--panel);
-  border: 1px solid var(--line);
+/* Pinboard dot-grid architectural surface */
+.pinboard-dot-grid {
+  background-color: var(--bg);
+  background-image: radial-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+/* Matte solid panels — zero blur glass */
+.pin-card {
+  background-color: var(--surface);
+  border: 1px solid var(--hairline);
   border-radius: 10px;
 }
 
-/* Dock surface — ONLY element allowed pill radius (999px) */
-.museum-dock {
-  background-color: var(--panel);
-  border: 1px solid var(--line);
+.pin-card-active {
+  border-color: var(--gold);
+}
+
+.pin-card-linked {
+  border-color: rgba(224, 83, 60, 0.72);
+}
+
+.dock-bar {
+  background-color: var(--surface);
+  border: 1px solid var(--hairline);
   border-radius: 999px;
 }
 
-/* Tactile press feedback — 160ms ease-out, scale(0.97). Hover scale forbidden. */
+/* Archival warm matte paper sheet for the Guestbook */
+.archival-paper {
+  background-color: var(--paper);
+  color: var(--paper-ink);
+  border: 1px solid rgba(27, 20, 14, 0.14);
+  border-radius: 4px;
+  box-shadow:
+    0 18px 40px rgba(0, 0, 0, 0.48),
+    0 2px 6px rgba(0, 0, 0, 0.3);
+}
+
+.archival-ruled {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0px,
+    transparent 27px,
+    rgba(27, 20, 14, 0.09) 27px,
+    rgba(27, 20, 14, 0.09) 28px
+  );
+  line-height: 28px;
+}
+
+/* Tactile press feedback: scale(0.97), 160ms ease-out */
 .ctrl-press {
-  transition: transform 160ms var(--ease-out), opacity 160ms var(--ease-out);
+  transition: transform 160ms var(--ease-out), opacity 160ms var(--ease-out),
+    border-color 160ms var(--ease-out), background-color 160ms var(--ease-out),
+    color 160ms var(--ease-out);
 }
 .ctrl-press:active {
   transform: scale(0.97);
 }
 
+/* Hover styles strictly gated for fine-pointer hover-capable devices */
 @media (hover: hover) and (pointer: fine) {
   .ctrl-hover:hover {
-    background-color: var(--panel-raised);
+    background-color: var(--surface-raised);
     color: var(--text-primary);
+    border-color: var(--hairline-strong);
   }
-  .btn-primary-hover:hover {
+  .pin-card-hover:hover {
+    background-color: var(--surface-raised);
+    border-color: rgba(212, 175, 55, 0.48);
+  }
+  .cta-gold-hover:hover {
     opacity: 0.92;
   }
+  .link-arrow-group:hover .link-arrow {
+    transform: translate(2px, -2px);
+  }
+}
+
+.link-arrow {
+  transition: transform 180ms var(--ease-out);
 }
 
 /* Safe area helpers */
@@ -109,8 +166,8 @@ select {
   padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
 }
 
-/* Drawer open transition: opacity + translateY(8px), 280ms, ease-out, no spring, no scale(0) */
-@keyframes drawerEnterMobile {
+/* Drawer enter: opacity + translateY(8px), 280ms cubic-bezier(0.23, 1, 0.32, 1) */
+@keyframes drawerEnter {
   from {
     opacity: 0;
     transform: translateY(8px);
@@ -123,7 +180,7 @@ select {
 
 .drawer-enter {
   transform-origin: bottom center;
-  animation: drawerEnterMobile 280ms var(--ease-out) forwards;
+  animation: drawerEnter 280ms var(--ease-drawer) forwards;
 }
 
 @media (min-width: 768px) {
@@ -132,13 +189,33 @@ select {
   }
 }
 
+/* Subtle skeleton pulse for image loading */
+@keyframes skeletonPulse {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 0.75;
+  }
+}
+
+.skeleton-shimmer {
+  background-color: #181B22;
+  animation: skeletonPulse 1.4s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .ctrl-press {
+  .ctrl-press,
+  .link-arrow {
     transition: none;
   }
   .drawer-enter {
     animation: none;
     opacity: 1;
     transform: none;
+  }
+  .skeleton-shimmer {
+    animation: none;
   }
 }
