@@ -3,70 +3,62 @@
 @tailwind utilities;
 
 :root {
-  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
-  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
 
-  /* Light Mode (Sunlit Travertine — High Contrast) */
-  --bg: #F4EEE3;
-  --surface: rgba(244, 238, 227, 0.92);
-  --hairline: rgba(28, 21, 14, 0.18);
-  --text-primary: #1B140E;
-  --text-secondary: #564738;
-  --cta-bg: #1B140E;
-  --cta-fg: #F4EEE3;
-  --specular: rgba(255, 255, 255, 0.55);
+  /* Light Mode (Secondary) */
+  --bg: #F6F4EF;
+  --surface: #FFFFFF;
+  --surface-subtle: #ECE9E1;
+  --hairline: rgba(20, 18, 16, 0.1);
+  --text-primary: #141210;
+  --text-secondary: #5A564E;
+  --accent: #C9442E;
+  --gold: #9A7B1E;
+  --blueprint: rgba(20, 18, 16, 0.06);
 }
 
 html.dark {
-  /* Dark Mode (Default — Candlelit Twilight) */
-  --bg: #0B0908;
-  --surface: rgba(21, 18, 15, 0.9);
-  --hairline: rgba(212, 175, 55, 0.24);
-  --text-primary: #F5EFE6;
-  --text-secondary: #B8AA96;
-  --cta-bg: #D4AF37;
-  --cta-fg: #110D0A;
-  --specular: rgba(255, 255, 255, 0.12);
+  /* Dark Mode (Locked Default) */
+  --bg: #0A0A0B;
+  --surface: #121215;
+  --surface-subtle: #18181C;
+  --hairline: rgba(244, 241, 236, 0.09);
+  --text-primary: #F4F1EC;
+  --text-secondary: #9C9A95;
+  --accent: #E0533C;
+  --gold: #D4AF37;
+  --blueprint: rgba(244, 241, 236, 0.045);
 }
 
 html {
   -webkit-tap-highlight-color: transparent;
   -webkit-text-size-adjust: 100%;
-  overscroll-behavior: none;
+  scroll-behavior: smooth;
   background-color: var(--bg);
-}
-
-html,
-body,
-#root {
-  width: 100%;
-  height: 100dvh;
-  margin: 0;
-  padding: 0;
-  overflow: hidden;
-  font-family: 'Inter', system-ui, -apple-system, sans-serif;
 }
 
 body {
-  overscroll-behavior: none;
-  color: var(--text-primary);
+  margin: 0;
+  padding: 0;
+  min-height: 100dvh;
   background-color: var(--bg);
-  transition: background-color 500ms var(--ease-out), color 320ms var(--ease-out);
+  color: var(--text-primary);
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
+  transition: background-color 260ms var(--ease-out), color 220ms var(--ease-out);
 }
 
-/* Native-feeling controls */
 button,
 a,
-[role='button'],
-.tappable {
+[role='button'] {
   touch-action: manipulation;
 }
 
 button,
-[role='button'],
-.dock-pill,
-.chip-control {
+[role='button'] {
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
@@ -82,47 +74,12 @@ select {
   font-variant-numeric: tabular-nums;
 }
 
-.sheet-scroll {
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  -webkit-overflow-scrolling: touch;
-}
-
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
 .no-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
-}
-
-/* Razor-sharp 1px hairline + specular inner highlight (canvasui.dev craft) */
-.glass-surface {
-  background: var(--surface);
-  backdrop-filter: blur(20px) saturate(135%);
-  -webkit-backdrop-filter: blur(20px) saturate(135%);
-  border: 1px solid var(--hairline);
-  box-shadow:
-    0 16px 40px -16px rgba(0, 0, 0, 0.35),
-    inset 0 1px 0 var(--specular);
-}
-
-html.dark .glass-surface {
-  box-shadow:
-    0 20px 52px -18px rgba(0, 0, 0, 0.8),
-    inset 0 1px 0 rgba(255, 255, 255, 0.12);
-}
-
-.hairline-border {
-  border: 1px solid var(--hairline);
-  box-shadow: inset 0 1px 0 var(--specular);
-}
-
-.cta-primary {
-  background-color: var(--cta-bg);
-  color: var(--cta-fg);
-  border: 1px solid transparent;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 8px 24px -10px rgba(0, 0, 0, 0.5);
 }
 
 .safe-top {
@@ -133,160 +90,82 @@ html.dark .glass-surface {
   padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
 }
 
-@keyframes archDraw {
-  from {
-    stroke-dashoffset: 620;
-  }
-  to {
-    stroke-dashoffset: 0;
-  }
+/* Ultra-faint blueprint grid visible only during Agentic Build phase */
+.blueprint-grid {
+  background-image:
+    linear-gradient(to right, var(--blueprint) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--blueprint) 1px, transparent 1px);
+  background-size: 32px 32px;
 }
 
-.arch-draw {
-  stroke-dasharray: 620;
-  stroke-dashoffset: 620;
-  animation: archDraw 1.5s var(--ease-in-out) forwards;
+/* Tactile press scale (150ms ease-out) */
+.press-97 {
+  transition: transform 150ms var(--ease-out), background-color 180ms var(--ease-out), color 180ms var(--ease-out), border-color 180ms var(--ease-out);
+}
+.press-97:active {
+  transform: scale(0.97);
 }
 
-@keyframes goldPulse {
-  0%, 100% {
-    opacity: 0.45;
-  }
-  50% {
-    opacity: 0.95;
-  }
+/* Subtle organic shimmer strictly for primary CTAs */
+@keyframes subtleShimmer {
+  0% { background-position: -180% 0; }
+  100% { background-position: 180% 0; }
 }
 
-.gold-pulse {
-  animation: goldPulse 2.4s ease-in-out infinite;
-}
-
-/* Gentle ease gradient behind lower-third editorial placard so text stays razor-sharp without a blocking box */
-.lower-third-scrim {
-  background: linear-gradient(
-    to top,
-    rgba(11, 9, 8, 0.78) 0%,
-    rgba(11, 9, 8, 0.42) 48%,
-    rgba(11, 9, 8, 0) 100%
+.cta-shimmer {
+  background-image: linear-gradient(
+    110deg,
+    transparent 30%,
+    rgba(255, 255, 255, 0.14) 50%,
+    transparent 70%
   );
+  background-size: 200% 100%;
+  animation: subtleShimmer 4.2s ease-in-out infinite;
 }
 
-html:not(.dark) .lower-third-scrim {
-  background: linear-gradient(
-    to top,
-    rgba(244, 238, 227, 0.88) 0%,
-    rgba(244, 238, 227, 0.46) 52%,
-    rgba(244, 238, 227, 0) 100%
-  );
-}
-
-/* Physical stone plaque resting on the mosaic floor */
-.stone-plaque {
-  transform: perspective(920px) rotateX(9deg);
-  transform-origin: center bottom;
-  background: linear-gradient(
-    180deg,
-    rgba(248, 243, 234, 0.94) 0%,
-    rgba(232, 222, 206, 0.96) 100%
-  );
-  border: 1px solid rgba(28, 21, 14, 0.22);
-  box-shadow:
-    0 24px 48px -18px rgba(28, 21, 14, 0.42),
-    0 2px 0 rgba(28, 21, 14, 0.16),
-    inset 0 1px 0 rgba(255, 255, 255, 0.72),
-    inset 0 0 0 1px rgba(212, 175, 55, 0.36);
-}
-
-html.dark .stone-plaque {
-  background: linear-gradient(
-    180deg,
-    rgba(26, 21, 17, 0.9) 0%,
-    rgba(16, 13, 10, 0.94) 100%
-  );
-  border: 1px solid rgba(212, 175, 55, 0.34);
-  box-shadow:
-    0 28px 60px -18px rgba(0, 0, 0, 0.88),
-    0 2px 0 rgba(0, 0, 0, 0.7),
-    inset 0 1px 0 rgba(240, 208, 96, 0.24),
-    inset 0 0 0 1px rgba(212, 175, 55, 0.16);
-}
-
-/* Thin gold-outlined architectural button that physically depresses into the plaque */
-.architectural-cta {
-  border: 1px solid #D4AF37;
-  color: #1B140E;
-  background: rgba(212, 175, 55, 0.14);
-  box-shadow:
-    0 2px 0 rgba(142, 111, 26, 0.32),
-    inset 0 1px 0 rgba(255, 255, 255, 0.32);
-  transition: transform 140ms var(--ease-out), box-shadow 140ms var(--ease-out), background-color 180ms var(--ease-out);
-}
-
-html.dark .architectural-cta {
-  border: 1px solid rgba(212, 175, 55, 0.72);
-  color: #F5EFE6;
-  background: rgba(212, 175, 55, 0.1);
-  box-shadow:
-    0 2px 0 rgba(0, 0, 0, 0.65),
-    inset 0 1px 0 rgba(240, 208, 96, 0.22);
-}
-
-.architectural-cta:active {
-  transform: translateY(1.5px) scale(0.985);
-  box-shadow:
-    0 0 0 rgba(0, 0, 0, 0.4),
-    inset 0 2px 6px rgba(0, 0, 0, 0.28);
-  background: rgba(212, 175, 55, 0.24);
-}
-
-/* Soft gold specular flash on press matching chandelier temperature */
-.specular-press {
-  position: relative;
-  overflow: hidden;
-}
-
-.specular-press::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: radial-gradient(circle at 50% 50%, rgba(255, 212, 121, 0.28) 0%, transparent 72%);
-  opacity: 0;
-  transition: opacity 220ms var(--ease-out);
-}
-
-.specular-press:active::after {
-  opacity: 1;
-  transition-duration: 60ms;
-}
-
-@keyframes plaqueShimmer {
+/* Skeleton loader shimmer */
+@keyframes skelPulse {
   0% { background-position: -200% 0; }
   100% { background-position: 200% 0; }
 }
 
-.skeleton-plaque {
+.skeleton-surface {
   background: linear-gradient(
     90deg,
-    rgba(212, 175, 55, 0.05) 0%,
-    rgba(212, 175, 55, 0.16) 50%,
-    rgba(212, 175, 55, 0.05) 100%
+    var(--surface) 25%,
+    var(--surface-subtle) 50%,
+    var(--surface) 75%
   );
   background-size: 200% 100%;
-  animation: plaqueShimmer 1.8s linear infinite;
+  animation: skelPulse 1.4s ease-in-out infinite;
+}
+
+/* Scrollbar containment for drawers */
+.sheet-scroll {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Subtle active floating dock frost */
+.dock-surface {
+  background: rgba(18, 18, 21, 0.86);
+  backdrop-filter: blur(16px) saturate(140%);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+html:not(.dark) .dock-surface {
+  background: rgba(255, 255, 255, 0.88);
+  box-shadow: 0 12px 28px -12px rgba(20, 18, 16, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.9);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .arch-draw {
-    animation: none;
-    stroke-dashoffset: 0;
+  html {
+    scroll-behavior: auto;
   }
-  .gold-pulse,
-  .skeleton-plaque {
+  .cta-shimmer,
+  .skeleton-surface {
     animation: none;
-    opacity: 0.8;
-  }
-  .stone-plaque {
-    transform: none;
   }
 }

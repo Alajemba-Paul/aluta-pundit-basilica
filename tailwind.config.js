@@ -8,27 +8,20 @@ export default {
   theme: {
     extend: {
       colors: {
-        imperial: {
-          gold: '#D4AF37',
-          bright: '#F0D060',
-          deep: '#8E6F1A',
-        },
-        void: '#0B0908',
-        obsidian: '#15120F',
-        espresso: '#1B140E',
-        travertine: '#F4EEE3',
-        sand: '#B8AA96',
-        umber: '#564738',
+        obsidian: '#0A0A0B',
+        surface: '#121215',
+        paper: '#F6F4EF',
+        ink: '#141210',
+        signal: '#E0533C',
+        gold: '#D4AF37',
       },
       fontFamily: {
-        display: ['"Cinzel"', 'Georgia', 'serif'],
-        serif: ['"Cormorant Garamond"', 'Georgia', 'serif'],
-        sans: ['"Inter"', 'system-ui', '-apple-system', 'sans-serif'],
+        sans: ['"Inter"', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+        mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
       },
       transitionTimingFunction: {
-        'ease-out-strong': 'cubic-bezier(0.23, 1, 0.32, 1)',
-        'ease-in-out-strong': 'cubic-bezier(0.77, 0, 0.175, 1)',
-        'ease-drawer': 'cubic-bezier(0.32, 0.72, 0, 1)',
+        out: 'cubic-bezier(0.22, 1, 0.36, 1)',
+        'in-out': 'cubic-bezier(0.65, 0, 0.35, 1)',
       },
     },
   },
