@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber';
 import { Html } from '@react-three/drei';
 import * as THREE from 'three';
 import { EXHIBITS, type Exhibit } from '../data/museumData';
+import { consumeOrbitDrag } from './CameraController';
 import { usePrefersReducedMotion } from '../hooks/usePreferences';
 import { useMuseumStore } from '../store/useMuseumStore';
 
@@ -85,6 +86,7 @@ function MuseumPlinth({ exhibit }: { exhibit: Exhibit }) {
 
   const handleOpen = (e: { stopPropagation: () => void }) => {
     e.stopPropagation();
+    if (consumeOrbitDrag()) return;
     selectExhibit(exhibit);
   };
 
@@ -199,14 +201,16 @@ function MuseumPlinth({ exhibit }: { exhibit: Exhibit }) {
 
       {/* Compact, wrapped museum plaque — max-width 140px, zero clipping on 390px screens */}
       {(isWingFocused || hovered || isSelected) && (
-        <Html position={[0, 2.78, 0]} center distanceFactor={14} zIndexRange={[10, 0]}>
-          <button
-            type="button"
-            onClick={handleOpen}
-            className="max-w-[140px] whitespace-normal break-words rounded-lg border border-[#D4AF37]/45 bg-[#15120F]/92 px-2.5 py-1 text-center text-[9px] font-semibold uppercase leading-tight tracking-[0.12em] text-[#F5EFE6] shadow-lg backdrop-blur-md transition-transform active:scale-95"
-          >
+        <Html
+          position={[0, 2.78, 0]}
+          center
+          distanceFactor={14}
+          zIndexRange={[10, 0]}
+          style={{ pointerEvents: 'none' }}
+        >
+          <div className="pointer-events-none max-w-[140px] whitespace-normal break-words rounded-lg border border-[#D4AF37]/45 bg-[#15120F]/92 px-2.5 py-1 text-center text-[9px] font-semibold uppercase leading-tight tracking-[0.12em] text-[#F5EFE6] shadow-lg backdrop-blur-md">
             {compactPlaqueLabel(exhibit.title)}
-          </button>
+          </div>
         </Html>
       )}
     </group>

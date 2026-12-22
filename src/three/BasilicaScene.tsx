@@ -4,7 +4,7 @@ import { Bloom, EffectComposer } from '@react-three/postprocessing';
 import { useIsCoarsePointer, usePrefersReducedMotion } from '../hooks/usePreferences';
 import { useMuseumStore } from '../store/useMuseumStore';
 import { Basilica } from './Basilica';
-import { CameraController } from './CameraController';
+import { CameraController, consumeOrbitDrag } from './CameraController';
 import { DustMotes } from './DustMotes';
 import { Exhibits } from './Exhibits';
 import { LightingRig } from './LightingRig';
@@ -47,7 +47,7 @@ export function BasilicaScene() {
   return (
     <div
       ref={containerRef}
-      className="absolute inset-0 h-full w-full overflow-hidden transition-[filter] duration-500 ease-out-strong"
+      className="absolute inset-0 h-full w-full overflow-hidden touch-none transition-[filter] duration-500 ease-out-strong"
       style={{
         filter: isDrawerOpen ? 'brightness(0.68) saturate(0.76)' : 'none',
       }}
@@ -93,6 +93,7 @@ export function BasilicaScene() {
           setSceneReady(true);
         }}
         onPointerMissed={() => {
+          if (consumeOrbitDrag()) return;
           selectExhibit(null);
         }}
       >

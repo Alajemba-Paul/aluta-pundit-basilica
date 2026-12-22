@@ -376,7 +376,7 @@ export const EXHIBITS: Exhibit[] = [
     tags: ['FUTO SUG', 'Digital Governance', 'PR Strategy', 'MTN Tour'],
     image: '/media/paul-triumph.jpg',
     imageCaption: 'Oath of Office, trophies, sash & graduation portrait',
-    pedestalPosition: [13.2, 0, -5.2],
+    pedestalPosition: [13.4, 0, -6.2],
     accent: 'gold',
   },
   {
@@ -395,7 +395,7 @@ export const EXHIBITS: Exhibit[] = [
     tags: ['Parliament', 'SRC', 'Media & Publicity', 'SICT'],
     image: '/media/cert-src-2024.jpg',
     imageCaption: 'SRC 25th Assembly Certificate of Service (21 Dec 2024)',
-    pedestalPosition: [14.8, 0, -2.5],
+    pedestalPosition: [14.15, 0, -3.8],
     accent: 'porphyry',
   },
   {
@@ -416,7 +416,7 @@ export const EXHIBITS: Exhibit[] = [
         url: 'https://www.facebook.com/share/p/1HLCSHEW3h/',
       },
     ],
-    pedestalPosition: [15.1, 0, 0.2],
+    pedestalPosition: [12.15, 0, -1.15],
     accent: 'sapphire',
   },
   {
@@ -444,7 +444,7 @@ export const EXHIBITS: Exhibit[] = [
         alt: 'Rotaract Club of FUTO members holding the Project Execution banner',
       },
     ],
-    pedestalPosition: [14.8, 0, 2.9],
+    pedestalPosition: [14.15, 0, 0.2],
     accent: 'emerald',
   },
   {
@@ -459,7 +459,7 @@ export const EXHIBITS: Exhibit[] = [
       'Lead & Co-Founder (launched Nov 2025, 400+ active students).',
     details: [],
     tags: ['Blockchain Club', 'FUTO', 'Web3 Community'],
-    pedestalPosition: [13.2, 0, 5.4],
+    pedestalPosition: [12.4, 0, 6.4],
     accent: 'gold',
   },
   {
