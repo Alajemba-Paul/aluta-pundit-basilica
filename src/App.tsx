@@ -14,6 +14,7 @@ import { ContactDrawer } from './components/ContactDrawer';
 import { EvidencePuzzle } from './components/EvidencePuzzle';
 import { Lightbox } from './components/Lightbox';
 import { ListView } from './components/ListView';
+import { PullChain } from './components/PullChain';
 import { Toast } from './components/Toast';
 import { usePrefersReducedMotion } from './hooks/usePreferences';
 import {
@@ -33,6 +34,7 @@ export default function App() {
   const reducedMotion = usePrefersReducedMotion();
 
   const [lit, setLit] = useState(() => reducedMotion);
+  const [userToggledLight, setUserToggledLight] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(false);
   const [isTyping, setIsTyping] = useState(false);
 
@@ -63,7 +65,7 @@ export default function App() {
     return EXHIBITS.filter((e) => e.wing === storyboard.category);
   }, [storyboard]);
 
-  // Ambient low room hum ducks automatically during storyboard or terminal typing
+  // Ambient room tone ducks automatically during storyboard or terminal typing
   useEffect(() => {
     const ducked = isTyping || storyboard !== null || bioOpen;
     setAmbientRoomTone(soundEnabled && lit, ducked);
@@ -78,21 +80,20 @@ export default function App() {
     }, 2200);
   }, []);
 
-  const igniteLight = useCallback(() => {
-    setLit((alreadyLit) => {
-      if (alreadyLit) return true;
-      playLightSwitch(soundEnabled);
-      return true;
-    });
+  const toggleLight = useCallback(() => {
+    setUserToggledLight(true);
+    playLightSwitch(soundEnabled);
+    setLit((prev) => !prev);
   }, [soundEnabled]);
 
+  // Fallback auto-ignite after 3.5s ONLY if user hasn't interacted with the pull-chain yet
   useEffect(() => {
-    if (lit || reducedMotion) return;
+    if (lit || userToggledLight || reducedMotion) return;
     const timer = window.setTimeout(() => {
       setLit(true);
-    }, 2500);
+    }, 3500);
     return () => window.clearTimeout(timer);
-  }, [lit, reducedMotion]);
+  }, [lit, userToggledLight, reducedMotion]);
 
   useEffect(() => {
     return () => {
@@ -181,9 +182,19 @@ export default function App() {
         >
           {viewMode === 'board' ? (
             <CaseBoardCanvas
+              lit={lit}
               selectedExhibitId={selectedExhibit?.id ?? null}
               focusRequest={focusRequest}
               onSelectExhibit={(ex) => openExhibit(ex, false)}
+              onToggleLight={toggleLight}
+              onOpenPuzzle={() => {
+                setSelectedExhibit(null);
+                setStoryboard(null);
+                setBioOpen(false);
+                setContactOpen(false);
+                playPaperRustle(soundEnabled);
+                setPuzzleOpen(true);
+              }}
               onDismissSpotlight={dismissSpotlight}
               onToast={showToast}
             />
@@ -427,25 +438,20 @@ export default function App() {
           <ContactDrawer
             open={contactOpen}
             onClose={() => setContactOpen(false)}
-            onToast={showToast}
           />
 
           <Lightbox image={lightbox} onClose={() => setLightbox(null)} />
           <Toast message={toastMessage} />
         </div>
 
-        {/* Pure black dark-room opening overlay */}
+        {/* Pure black dark-room opening with interactive dangling pull-chain */}
         {!lit && (
-          <button
-            type="button"
-            onClick={igniteLight}
-            aria-label="Turn on the light"
-            className="fixed inset-0 z-[90] flex flex-col items-center justify-center bg-black px-6 text-center"
-          >
-            <span className="font-mono text-[12px] tracking-[0.08em] text-[#C5BAA8]">
-              Tap anywhere to turn on the light
-            </span>
-          </button>
+          <PullChain
+            lit={lit}
+            onPull={toggleLight}
+            variant="dark-room"
+            reducedMotion={reducedMotion}
+          />
         )}
       </div>
     </MotionConfig>

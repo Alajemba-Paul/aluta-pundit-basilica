@@ -19,14 +19,18 @@ import {
 } from '../data/museumData';
 import { usePrefersReducedMotion } from '../hooks/usePreferences';
 import { GuestbookSheet } from './GuestbookSheet';
+import { PullChain } from './PullChain';
 
 interface CaseBoardCanvasProps {
+  lit: boolean;
   selectedExhibitId: string | null;
   focusRequest: {
     target: 'home' | 'guestbook' | string;
     nonce: number;
   };
   onSelectExhibit: (exhibit: Exhibit) => void;
+  onToggleLight: () => void;
+  onOpenPuzzle: () => void;
   onDismissSpotlight: () => void;
   onToast: (message: string) => void;
 }
@@ -235,9 +239,12 @@ function getPaperClass(kind: PinSpec['paperKind']): string {
 }
 
 export function CaseBoardCanvas({
+  lit,
   selectedExhibitId,
   focusRequest,
   onSelectExhibit,
+  onToggleLight,
+  onOpenPuzzle,
   onDismissSpotlight,
   onToast,
 }: CaseBoardCanvasProps) {
@@ -608,30 +615,38 @@ export function CaseBoardCanvas({
     >
       <div
         ref={boardRef}
-        className="case-board-surface absolute left-0 top-0 border-[14px] border-[#1A1614]"
+        className="case-board-surface absolute left-0 top-0 border-[16px] border-[#221C18]"
         style={{
           width: `${BOARD_SIZE.width}px`,
           height: `${BOARD_SIZE.height}px`,
           transformOrigin: '0 0',
           willChange: 'transform',
+          borderTopColor: '#362D25',
           boxShadow:
-            'inset 0 0 46px rgba(0, 0, 0, 0.85), 0 32px 90px rgba(0, 0, 0, 0.94), 0 0 0 1px rgba(255, 255, 255, 0.05)',
+            'inset 0 2px 0 rgba(253, 230, 138, 0.14), inset 0 0 42px rgba(0, 0, 0, 0.72), 0 38px 110px rgba(0, 0, 0, 0.96), 0 0 0 1px rgba(255, 255, 255, 0.06)',
         }}
       >
-        {/* Overhead hanging wire & tungsten bulb fixture centered above the top edge */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute left-1/2 -top-[132px] z-30 flex -translate-x-1/2 flex-col items-center"
-        >
-          <span className="h-[92px] w-[2px] bg-[#1F1C19]" />
-          <span className="h-3.5 w-4 rounded-t-[2px] border border-[#322C26] bg-[#181512]" />
-          <span
-            className="h-6 w-5 rounded-full border border-[#FDE68A]/70 bg-[#FEF3C7]"
-            style={{
-              boxShadow:
-                '0 0 18px rgba(253, 230, 138, 0.78), 0 0 58px rgba(245, 158, 11, 0.45), 0 26px 120px rgba(253, 224, 150, 0.28)',
-            }}
-          />
+        {/* Overhead hanging wire, brighter tungsten bulb, and interactive pull-chain */}
+        <div className="pointer-events-none absolute left-1/2 -top-[132px] z-30 flex -translate-x-1/2 items-start">
+          <div aria-hidden="true" className="flex flex-col items-center">
+            <span className="h-[90px] w-[2px] bg-[#24201C]" />
+            <span className="h-3.5 w-5 rounded-t-[2px] border border-[#3B332C] bg-[#1C1814]" />
+            <span
+              className="h-7 w-6 rounded-full border border-[#FDE68A]/85 bg-[#FFFBEB]"
+              style={{
+                boxShadow:
+                  '0 0 28px rgba(253, 230, 138, 0.92), 0 0 88px rgba(245, 158, 11, 0.56), 0 32px 170px rgba(253, 224, 150, 0.36)',
+              }}
+            />
+          </div>
+          <div className="ml-2 mt-[96px]">
+            <PullChain
+              lit={lit}
+              onPull={onToggleLight}
+              variant="board"
+              reducedMotion={reducedMotion}
+            />
+          </div>
         </div>
         {/* Subtle chalk/ink zone headers on the slate board */}
         <svg
@@ -886,6 +901,43 @@ export function CaseBoardCanvas({
           );
         })}
 
+        {/* ── SECRET EASTER EGG: TORN MEMO MARKED "?" (498, 518) ── */}
+        <button
+          type="button"
+          aria-label="Open Evidence Puzzle"
+          title="?"
+          onMouseEnter={() => setHoverId('puzzle-egg')}
+          onMouseLeave={() => setHoverId((prev) => (prev === 'puzzle-egg' ? null : prev))}
+          onClick={(e) => {
+            e.stopPropagation();
+            if (dragMovedRef.current > DRAG_THRESHOLD) return;
+            onOpenPuzzle();
+          }}
+          style={{
+            left: '498px',
+            top: '518px',
+            width: '58px',
+            height: '62px',
+            zIndex: hoverId === 'puzzle-egg' ? 18 : 10,
+            transform:
+              hoverId === 'puzzle-egg'
+                ? 'rotate(-2deg) translateY(-4px) scale(1.06)'
+                : 'rotate(-5deg)',
+            opacity: isSpotlightMode ? 0.14 : 1,
+            transition:
+              'transform 180ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms cubic-bezier(0.22, 1, 0.36, 1)',
+          }}
+          className="paper-memo paper-grain paper-lift absolute flex items-center justify-center focus:outline-none"
+        >
+          <span
+            aria-hidden="true"
+            className="pushpin pushpin-crimson absolute left-1/2 top-0.5 -translate-x-1/2 -translate-y-1/2"
+          />
+          <span className="font-quote text-[26px] font-semibold leading-none text-[#991B1B]/65">
+            ?
+          </span>
+        </button>
+
         {/* ── GUESTBOOK ARCHIVAL PAPER SHEET (790, 630) ── */}
         <div
           className="absolute"
@@ -907,13 +959,13 @@ export function CaseBoardCanvas({
         </div>
       </div>
 
-      {/* Overhead warm tungsten bulb spotlight cone & outer vignette shadow */}
+      {/* Brighter overhead warm tungsten bulb spotlight cone & gentle outer vignette */}
       <div
         aria-hidden="true"
         className="pointer-events-none fixed inset-0 z-10"
         style={{
           background:
-            'radial-gradient(ellipse 68% 62% at 50% 48%, rgba(255,214,150,0.08) 0%, rgba(0,0,0,0.16) 54%, rgba(0,0,0,0.78) 100%)',
+            'radial-gradient(ellipse 84% 78% at 50% 42%, rgba(255,226,174,0.16) 0%, rgba(255,214,150,0.06) 36%, rgba(0,0,0,0.12) 64%, rgba(0,0,0,0.62) 100%)',
         }}
       />
     </div>

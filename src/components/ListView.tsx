@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowUpRight, Check, Copy } from 'lucide-react';
+import { ArrowUpRight } from 'lucide-react';
 import {
   EXHIBITS,
   IDENTITY,
@@ -28,18 +28,6 @@ const SECTIONS: {
 
 export function ListView({ onSelectExhibit, onToast }: ListViewProps) {
   const [portraitFailed, setPortraitFailed] = useState(false);
-  const [copied, setCopied] = useState(false);
-
-  const handleCopyEmail = async () => {
-    try {
-      await navigator.clipboard.writeText(IDENTITY.email);
-      setCopied(true);
-      onToast('Email copied.');
-      window.setTimeout(() => setCopied(false), 1800);
-    } catch {
-      onToast(IDENTITY.email);
-    }
-  };
 
   return (
     <main className="sheet-scroll h-full w-full bg-[#090908] px-4 pb-16 pt-20 text-[#F4EFE6] sm:px-6">
@@ -201,62 +189,33 @@ export function ListView({ onSelectExhibit, onToast }: ListViewProps) {
             </h2>
           </div>
 
-          <div className="space-y-3 rounded-[4px] border border-[rgba(244,239,230,0.1)] bg-[#11100E] p-4">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[rgba(244,239,230,0.08)] pb-3">
-              <a
-                href={`mailto:${IDENTITY.email}`}
-                className="font-mono text-xs text-[#F4EFE6]"
-              >
-                {IDENTITY.email}
-              </a>
-              <button
-                type="button"
-                onClick={handleCopyEmail}
-                className="ctrl-press inline-flex items-center gap-1.5 rounded-[2px] border border-[rgba(74,222,128,0.3)] px-2.5 py-1 font-mono text-[11px] text-[#4ADE80]"
-              >
-                <span className="relative flex h-3.5 w-3.5 items-center justify-center">
-                  <Copy
-                    className={[
-                      'absolute h-3.5 w-3.5 transition-[transform,opacity,filter] duration-150',
-                      copied ? 'scale-75 opacity-0 blur-[2px]' : 'scale-100 opacity-100 blur-0',
-                    ].join(' ')}
-                    strokeWidth={1.75}
-                  />
-                  <Check
-                    className={[
-                      'absolute h-3.5 w-3.5 transition-[transform,opacity,filter] duration-150',
-                      copied ? 'scale-100 opacity-100 blur-0' : 'scale-75 opacity-0 blur-[2px]',
-                    ].join(' ')}
-                    strokeWidth={2}
-                  />
-                </span>
-                <span>{copied ? 'COPIED' : 'COPY'}</span>
-              </button>
-            </div>
-
+          <div className="rounded-[4px] border border-[rgba(244,239,230,0.1)] bg-[#11100E] p-4">
             <div className="grid gap-2 sm:grid-cols-2">
-              {SOCIAL_LINKS.filter((s) => s.kind !== 'email').map((social) => (
-                <a
-                  key={social.id}
-                  href={social.url}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="ctrl-press flex items-center justify-between rounded-[2px] border border-[rgba(244,239,230,0.08)] px-3 py-2 hover:border-[rgba(74,222,128,0.35)]"
-                >
-                  <span className="flex items-center gap-2.5">
-                    <SocialMedallion kind={social.kind} />
-                    <span>
-                      <span className="block text-xs font-medium text-[#F4EFE6]">
-                        {social.label}
-                      </span>
-                      <span className="block font-mono text-[10px] text-[#A89F91]">
-                        {social.handle}
+              {SOCIAL_LINKS.map((social) => {
+                const isEmail = social.kind === 'email';
+                return (
+                  <a
+                    key={social.id}
+                    href={social.url}
+                    target={isEmail ? undefined : '_blank'}
+                    rel={isEmail ? undefined : 'noreferrer'}
+                    className="ctrl-press flex items-center justify-between rounded-[2px] border border-[rgba(244,239,230,0.08)] px-3 py-2 hover:border-[rgba(74,222,128,0.35)]"
+                  >
+                    <span className="flex min-w-0 items-center gap-2.5">
+                      <SocialMedallion kind={social.kind} />
+                      <span className="min-w-0">
+                        <span className="block text-xs font-medium text-[#F4EFE6]">
+                          {social.label}
+                        </span>
+                        <span className="block truncate font-mono text-[10px] text-[#A89F91]">
+                          {social.handle}
+                        </span>
                       </span>
                     </span>
-                  </span>
-                  <ArrowUpRight className="h-3.5 w-3.5 text-[#4ADE80]/80" strokeWidth={1.6} />
-                </a>
-              ))}
+                    <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-[#4ADE80]/80" strokeWidth={1.6} />
+                  </a>
+                );
+              })}
             </div>
           </div>
         </section>

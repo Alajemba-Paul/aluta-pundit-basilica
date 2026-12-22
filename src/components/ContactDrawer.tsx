@@ -1,17 +1,14 @@
-import { useEffect, useState } from 'react';
-import { ArrowUpRight, Check, Copy } from 'lucide-react';
+import { useEffect } from 'react';
+import { ArrowUpRight } from 'lucide-react';
 import { IDENTITY, SOCIAL_LINKS } from '../data/museumData';
 import { SocialMedallion } from './SocialMedallions';
 
 interface ContactDrawerProps {
   open: boolean;
   onClose: () => void;
-  onToast: (message: string) => void;
 }
 
-export function ContactDrawer({ open, onClose, onToast }: ContactDrawerProps) {
-  const [copied, setCopied] = useState(false);
-
+export function ContactDrawer({ open, onClose }: ContactDrawerProps) {
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
@@ -22,17 +19,6 @@ export function ContactDrawer({ open, onClose, onToast }: ContactDrawerProps) {
   }, [open, onClose]);
 
   if (!open) return null;
-
-  const handleCopy = async () => {
-    try {
-      await navigator.clipboard.writeText(IDENTITY.email);
-      setCopied(true);
-      onToast('Email copied.');
-      window.setTimeout(() => setCopied(false), 1800);
-    } catch {
-      onToast(IDENTITY.email);
-    }
-  };
 
   return (
     <div
@@ -53,6 +39,7 @@ export function ContactDrawer({ open, onClose, onToast }: ContactDrawerProps) {
           <div>
             <p className="text-[10px] text-[#22C55E]/80">// DIRECT CHANNELS</p>
             <h2 className="text-sm font-semibold text-[#4ADE80]">Contact</h2>
+            <p className="text-[10px] text-[#22C55E]/70">{IDENTITY.location}</p>
           </div>
           <button
             type="button"
@@ -63,63 +50,34 @@ export function ContactDrawer({ open, onClose, onToast }: ContactDrawerProps) {
           </button>
         </div>
 
-        <div className="sheet-scroll space-y-3 p-4 font-mono">
-          <div className="flex items-center justify-between gap-2 rounded-[2px] border border-[rgba(74,222,128,0.25)] bg-[#080E08] px-3 py-2">
-            <a
-              href={`mailto:${IDENTITY.email}`}
-              className="min-w-0 truncate text-xs text-[#86EFAC]"
-            >
-              {IDENTITY.email}
-            </a>
-            <button
-              type="button"
-              onClick={handleCopy}
-              className="ctrl-press inline-flex shrink-0 items-center gap-1 rounded-[2px] border border-[rgba(74,222,128,0.35)] px-2 py-1 text-[10px] text-[#4ADE80]"
-            >
-              <span className="relative flex h-3.5 w-3.5 items-center justify-center">
-                <Copy
-                  className={[
-                    'absolute h-3.5 w-3.5 transition-[transform,opacity,filter] duration-150',
-                    copied ? 'scale-75 opacity-0 blur-[2px]' : 'scale-100 opacity-100 blur-0',
-                  ].join(' ')}
-                  strokeWidth={1.75}
-                />
-                <Check
-                  className={[
-                    'absolute h-3.5 w-3.5 transition-[transform,opacity,filter] duration-150',
-                    copied ? 'scale-100 opacity-100 blur-0' : 'scale-75 opacity-0 blur-[2px]',
-                  ].join(' ')}
-                  strokeWidth={2}
-                />
-              </span>
-              <span>{copied ? 'COPIED' : 'COPY'}</span>
-            </button>
-          </div>
-
+        <div className="sheet-scroll p-4 font-mono">
           <ul className="space-y-1.5">
-            {SOCIAL_LINKS.filter((s) => s.kind !== 'email').map((social) => (
-              <li key={social.id}>
-                <a
-                  href={social.url}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="ctrl-press flex items-center justify-between rounded-[2px] border border-[rgba(74,222,128,0.18)] px-3 py-2 hover:bg-[rgba(74,222,128,0.08)]"
-                >
-                  <span className="flex items-center gap-2.5">
-                    <SocialMedallion kind={social.kind} />
-                    <span>
-                      <span className="block text-xs text-[#4ADE80]">
-                        {social.label}
-                      </span>
-                      <span className="block text-[10px] text-[#22C55E]/75">
-                        {social.handle}
+            {SOCIAL_LINKS.map((social) => {
+              const isEmail = social.kind === 'email';
+              return (
+                <li key={social.id}>
+                  <a
+                    href={social.url}
+                    target={isEmail ? undefined : '_blank'}
+                    rel={isEmail ? undefined : 'noreferrer'}
+                    className="ctrl-press flex items-center justify-between rounded-[2px] border border-[rgba(74,222,128,0.18)] px-3 py-2 hover:bg-[rgba(74,222,128,0.08)]"
+                  >
+                    <span className="flex min-w-0 items-center gap-2.5">
+                      <SocialMedallion kind={social.kind} />
+                      <span className="min-w-0">
+                        <span className="block text-xs text-[#4ADE80]">
+                          {social.label}
+                        </span>
+                        <span className="block truncate text-[10px] text-[#22C55E]/75">
+                          {social.handle}
+                        </span>
                       </span>
                     </span>
-                  </span>
-                  <ArrowUpRight className="h-3.5 w-3.5 text-[#4ADE80]" strokeWidth={1.6} />
-                </a>
-              </li>
-            ))}
+                    <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-[#4ADE80]" strokeWidth={1.6} />
+                  </a>
+                </li>
+              );
+            })}
           </ul>
         </div>
       </aside>

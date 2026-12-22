@@ -18,7 +18,6 @@ const LOCAL_SCORES_KEY = 'ptp_evidence_puzzle_scores_v1';
 
 function createShuffledTiles(): number[] {
   const arr = Array.from({ length: TOTAL }, (_, i) => i);
-  // Fisher-Yates shuffle ensuring puzzle never starts already solved
   do {
     for (let i = arr.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
@@ -64,6 +63,7 @@ export function EvidencePuzzle({ open, onClose, onToast }: EvidencePuzzleProps) 
   const [startMs, setStartMs] = useState<number | null>(null);
   const [elapsedMs, setElapsedMs] = useState(0);
   const [solvedMs, setSolvedMs] = useState<number | null>(null);
+  const [gaveUp, setGaveUp] = useState(false);
 
   const [scores, setScores] = useState<PuzzleScore[]>([]);
   const [usingLocal, setUsingLocal] = useState(false);
@@ -72,7 +72,6 @@ export function EvidencePuzzle({ open, onClose, onToast }: EvidencePuzzleProps) 
   const [submitted, setSubmitted] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  // Reset puzzle cleanly every time modal opens
   useEffect(() => {
     if (!open) return;
     setTiles(createShuffledTiles());
@@ -81,6 +80,7 @@ export function EvidencePuzzle({ open, onClose, onToast }: EvidencePuzzleProps) 
     setStartMs(null);
     setElapsedMs(0);
     setSolvedMs(null);
+    setGaveUp(false);
     setSubmitted(false);
     setErrorMsg(null);
     setName('');
@@ -107,14 +107,13 @@ export function EvidencePuzzle({ open, onClose, onToast }: EvidencePuzzleProps) 
     };
   }, [open]);
 
-  // Live timer once first tile interaction begins
   useEffect(() => {
-    if (!open || startMs === null || solvedMs !== null) return;
+    if (!open || startMs === null || solvedMs !== null || gaveUp) return;
     const timer = window.setInterval(() => {
       setElapsedMs(performance.now() - startMs);
     }, 100);
     return () => window.clearInterval(timer);
-  }, [open, startMs, solvedMs]);
+  }, [open, startMs, solvedMs, gaveUp]);
 
   useEffect(() => {
     if (!open) return;
@@ -127,26 +126,38 @@ export function EvidencePuzzle({ open, onClose, onToast }: EvidencePuzzleProps) 
 
   if (!open) return null;
 
-  const restart = () => {
+  const isComplete = solvedMs !== null;
+  const isRevealed = isComplete || gaveUp;
+
+  const handleReset = () => {
     setTiles(createShuffledTiles());
     setSelectedIdx(null);
     setDragIdx(null);
     setStartMs(null);
     setElapsedMs(0);
     setSolvedMs(null);
+    setGaveUp(false);
     setSubmitted(false);
     setErrorMsg(null);
   };
 
+  const handleGiveUp = () => {
+    if (isRevealed) return;
+    setTiles(Array.from({ length: TOTAL }, (_, i) => i));
+    setSelectedIdx(null);
+    setDragIdx(null);
+    setGaveUp(true);
+  };
+
   const swapTiles = (a: number, b: number) => {
-    if (solvedMs !== null || a === b) return;
+    if (isRevealed || a === b) return;
     const t0 = startMs ?? performance.now();
     if (startMs === null) setStartMs(t0);
 
     setTiles((prev) => {
       const next = [...prev];
       [next[a], next[b]] = [next[b], next[a]];
-      if (next.every((val, idx) => val === idx)) {
+      if (next.every((tile, idx) => tile === idx)) {
         const finalMs = Math.max(100, Math.round(performance.now() - t0));
         setElapsedMs(finalMs);
         setSolvedMs(finalMs);
@@ -156,7 +167,7 @@ export function EvidencePuzzle({ open, onClose, onToast }: EvidencePuzzleProps) 
   };
 
   const handleTileClick = (idx: number) => {
-    if (solvedMs !== null) return;
+    if (isRevealed) return;
     if (selectedIdx === null) {
       if (startMs === null) setStartMs(performance.now());
       setSelectedIdx(idx);
@@ -243,7 +254,7 @@ export function EvidencePuzzle({ open, onClose, onToast }: EvidencePuzzleProps) 
         className="absolute inset-0 bg-black/86"
       />
 
-      <aside className="crt-terminal relative z-10 flex max-h-[90dvh] w-full max-w-[400px] flex-col overflow-hidden font-mono">
+      <aside className="crt-terminal relative z-10 flex max-h-[92dvh] w-full max-w-[400px] flex-col overflow-hidden font-mono">
         <div className="flex items-center justify-between border-b border-[rgba(74,222,128,0.26)] bg-[#070C07] px-3 py-2 text-[10.5px]">
           <span className="text-[#4ADE80]">EVIDENCE PUZZLE // 4×4</span>
           <button
@@ -260,14 +271,9 @@ export function EvidencePuzzle({ open, onClose, onToast }: EvidencePuzzleProps) 
             <span className="tabular-nums text-[#86EFAC]">
               TIME: {formatTime(solvedMs ?? elapsedMs)}
             </span>
-            <button
-              type="button"
-              onClick={restart}
-              className="ctrl-press inline-flex items-center gap-1 rounded-[2px] border border-[rgba(74,222,128,0.3)] px-2 py-0.5 text-[10px] text-[#4ADE80]"
-            >
-              <RotateCcw className="h-3 w-3" strokeWidth={1.75} />
-              <span>SHUFFLE</span>
-            </button>
+            <span className="text-[10px] text-[#22C55E]/75">
+              {isComplete ? 'SOLVED' : gaveUp ? 'REVEALED' : 'ACTIVE'}
+            </span>
           </div>
 
           <p className="text-[10.5px] text-[#22C55E]/75">
@@ -276,7 +282,13 @@ export function EvidencePuzzle({ open, onClose, onToast }: EvidencePuzzleProps) 
 
           {/* 4×4 Portrait Grid */}
           <div
-            className="mx-auto grid aspect-square w-full max-w-[320px] grid-cols-4 gap-1 rounded-[2px] border border-[rgba(74,222,128,0.3)] bg-[#030503] p-1"
+            className={[
+              'mx-auto grid aspect-square w-full max-w-[320px] grid-cols-4 gap-1 rounded-[2px] border bg-[#030503] p-1',
+              isComplete
+                ? 'border-[#4ADE80] shadow-[0_0_26px_rgba(74,222,128,0.45)] animate-pulse'
+                : 'border-[rgba(74,222,128,0.3)]',
+            ].join(' ')}
+            style={isComplete ? { animationIterationCount: 2 } : undefined}
           >
             {tiles.map((pieceId, idx) => {
               const targetRow = Math.floor(pieceId / GRID);
@@ -286,7 +298,7 @@ export function EvidencePuzzle({ open, onClose, onToast }: EvidencePuzzleProps) 
                 <button
                   key={`${idx}-${pieceId}`}
                   type="button"
-                  draggable={solvedMs === null}
+                  draggable={!isRevealed}
                   onDragStart={() => {
                     if (startMs === null) setStartMs(performance.now());
                     setDragIdx(idx);
@@ -305,24 +317,47 @@ export function EvidencePuzzle({ open, onClose, onToast }: EvidencePuzzleProps) 
                     'relative h-full w-full overflow-hidden rounded-[1px] transition-[transform,opacity] duration-150',
                     isSelected
                       ? 'ring-2 ring-[#4ADE80] brightness-110'
-                      : 'border border-[rgba(74,222,128,0.18)]',
+                      : isRevealed
+                        ? 'border border-transparent'
+                        : 'border border-[rgba(74,222,128,0.18)]',
                   ].join(' ')}
                   style={{
                     backgroundImage: `url("${IDENTITY.portrait}")`,
                     backgroundSize: '400% 400%',
                     backgroundPosition: `${(targetCol / (GRID - 1)) * 100}% ${(targetRow / (GRID - 1)) * 100}%`,
-                    filter: solvedMs !== null ? 'grayscale(0)' : 'grayscale(1) contrast(1.06)',
+                    filter: isRevealed ? 'grayscale(0)' : 'grayscale(1) contrast(1.06)',
                   }}
                 />
               );
             })}
           </div>
 
-          {/* Completion Form */}
-          {solvedMs !== null && (
+          {/* Compact [ RESET ] and [ GIVE UP ] controls */}
+          <div className="flex items-center justify-center gap-2">
+            <button
+              type="button"
+              onClick={handleReset}
+              className="ctrl-press inline-flex items-center gap-1 rounded-[2px] border border-[rgba(74,222,128,0.35)] px-2.5 py-1 text-[10px] text-[#4ADE80]"
+            >
+              <RotateCcw className="h-3 w-3" strokeWidth={1.75} />
+              <span>[ RESET ]</span>
+            </button>
+            {!isRevealed && (
+              <button
+                type="button"
+                onClick={handleGiveUp}
+                className="ctrl-press rounded-[2px] border border-[rgba(244,239,230,0.2)] px-2.5 py-1 text-[10px] text-[#C5BAA8]"
+              >
+                [ GIVE UP ]
+              </button>
+            )}
+          </div>
+
+          {/* Completion Log Solve Time Form */}
+          {isComplete && (
             <div className="space-y-2 rounded-[2px] border border-[rgba(74,222,128,0.45)] bg-[#071209] p-3">
               <p className="text-[11px] font-semibold text-[#4ADE80]">
-                &gt; EVIDENCE RECONSTRUCTED — {formatTime(solvedMs)}
+                &gt; Log Solve Time — {formatTime(solvedMs)}
               </p>
 
               {!submitted ? (
@@ -358,7 +393,7 @@ export function EvidencePuzzle({ open, onClose, onToast }: EvidencePuzzleProps) 
             </div>
           )}
 
-          {/* Fastest Solves Leaderboard */}
+          {/* Leaderboard */}
           <div className="border-t border-[rgba(74,222,128,0.2)] pt-2.5">
             <p className="mb-1.5 text-[10px] text-[#22C55E]/80">
               // FASTEST SOLVES {usingLocal ? '(PREVIEW)' : ''}
