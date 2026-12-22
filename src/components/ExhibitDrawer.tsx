@@ -112,7 +112,7 @@ export function ExhibitDrawer() {
             animate={{ opacity: 1, transform: 'translateY(0px)' }}
             exit={{ opacity: 0, transform: 'translateY(20px)' }}
             transition={{ type: 'spring', stiffness: 420, damping: 34 }}
-            className="glass-surface safe-bottom fixed bottom-0 left-0 right-0 z-50 flex max-h-[82dvh] flex-col rounded-t-2xl md:bottom-20 md:left-auto md:right-5 md:top-[198px] md:max-h-none md:w-[400px] md:rounded-2xl"
+            className="museum-panel safe-bottom fixed bottom-0 left-0 right-0 z-50 flex max-h-[78dvh] flex-col rounded-t-xl md:bottom-24 md:left-auto md:right-5 md:top-auto md:max-h-[70dvh] md:w-[380px] md:rounded-xl"
           >
             <div className="flex justify-center pb-1 pt-2.5 md:hidden">
               <div className="h-1 w-10 rounded-full bg-[#D4AF37]/45" />

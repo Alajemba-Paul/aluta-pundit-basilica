@@ -1,6 +1,7 @@
-import { Suspense, useEffect, useRef, useState } from 'react';
-import { Canvas } from '@react-three/fiber';
+import { Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Canvas, useThree } from '@react-three/fiber';
 import { Bloom, EffectComposer } from '@react-three/postprocessing';
+import * as THREE from 'three';
 import { useIsCoarsePointer, usePrefersReducedMotion } from '../hooks/usePreferences';
 import { useMuseumStore } from '../store/useMuseumStore';
 import { Basilica } from './Basilica';
@@ -8,6 +9,32 @@ import { CameraController, consumeOrbitDrag } from './CameraController';
 import { DustMotes } from './DustMotes';
 import { Exhibits } from './Exhibits';
 import { LightingRig } from './LightingRig';
+
+function StudioEnvironment() {
+  const { gl, scene } = useThree();
+  useLayoutEffect(() => {
+    const pmrem = new THREE.PMREMGenerator(gl);
+    const env = new THREE.Scene();
+    env.background = new THREE.Color('#1A140F');
+    const add = (color: string, intensity: number, pos: [number, number, number]) => {
+      const light = new THREE.PointLight(color, intensity, 40);
+      light.position.set(...pos);
+      env.add(light);
+    };
+    add('#FFE0A8', 40, [0, 8, 2]);
+    add('#C9864A', 18, [-6, 3, 4]);
+    add('#8E6A3A', 12, [6, 2, -4]);
+    const target = pmrem.fromScene(env, 0.04);
+    scene.environment = target.texture;
+    gl.toneMapping = THREE.ACESFilmicToneMapping;
+    gl.toneMappingExposure = 1.05;
+    return () => {
+      target.dispose();
+      pmrem.dispose();
+    };
+  }, [gl, scene]);
+  return null;
+}
 
 export function BasilicaScene() {
   const isMobile = useIsCoarsePointer();
@@ -98,6 +125,7 @@ export function BasilicaScene() {
         }}
       >
         <Suspense fallback={null}>
+          <StudioEnvironment />
           <LightingRig isMobile={isMobile} />
           <Basilica isMobile={isMobile} />
           <Exhibits />

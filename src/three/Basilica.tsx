@@ -9,6 +9,7 @@ import {
   createClubCrestTexture,
   createFloorPBR,
   createGoldMosaicPBR,
+  createMarblePBR,
   createMonogramTexture,
   createStoneWallPBR,
   createTechWallTexture,
@@ -210,32 +211,34 @@ function MarbleColumn({
   position,
   height = 8.4,
   stoneColor,
+  marble,
 }: {
   position: [number, number, number];
   height?: number;
   stoneColor: string;
+  marble: ReturnType<typeof createMarblePBR>;
 }) {
   return (
     <group position={position}>
       <mesh position={[0, 0.35, 0]}>
         <boxGeometry args={[1.18, 0.7, 1.18]} />
-        <meshStandardMaterial color={stoneColor} roughness={0.6} metalness={0.08} />
+        <meshStandardMaterial map={marble.map} bumpMap={marble.bumpMap} bumpScale={0.05} color={stoneColor} roughness={0.62} metalness={0.04} />
       </mesh>
       <mesh position={[0, 0.76, 0]} rotation={[Math.PI / 2, 0, 0]}>
         <torusGeometry args={[0.46, 0.08, 8, 20]} />
-        <meshStandardMaterial color="#D4AF37" metalness={0.86} roughness={0.24} />
+        <meshStandardMaterial color="#8C6E34" metalness={0.7} roughness={0.36} />
       </mesh>
       <mesh position={[0, height / 2 + 0.4, 0]}>
-        <cylinderGeometry args={[0.42, 0.48, height - 0.8, 18]} />
-        <meshStandardMaterial color={stoneColor} roughness={0.34} metalness={0.12} />
+        <cylinderGeometry args={[0.42, 0.48, height - 0.8, 24]} />
+        <meshStandardMaterial map={marble.map} bumpMap={marble.bumpMap} bumpScale={0.06} color={stoneColor} roughness={0.5} metalness={0.05} />
       </mesh>
       <mesh position={[0, height + 0.12, 0]}>
-        <cylinderGeometry args={[0.68, 0.44, 0.64, 12]} />
-        <meshStandardMaterial color="#C9A227" metalness={0.8} roughness={0.28} />
+        <cylinderGeometry args={[0.68, 0.44, 0.64, 16]} />
+        <meshStandardMaterial color="#8C6E34" metalness={0.72} roughness={0.34} />
       </mesh>
       <mesh position={[0, height + 0.52, 0]}>
         <boxGeometry args={[1.45, 0.22, 1.45]} />
-        <meshStandardMaterial color={stoneColor} roughness={0.55} />
+        <meshStandardMaterial map={marble.map} color={stoneColor} roughness={0.55} metalness={0.04} />
       </mesh>
     </group>
   );
@@ -333,6 +336,7 @@ export function Basilica({ isMobile }: BasilicaProps) {
   const darkFloor = useMemo(() => createFloorPBR('dark'), []);
   const lightFloor = useMemo(() => createFloorPBR('light'), []);
   const wallPBR = useMemo(() => createStoneWallPBR(), []);
+  const marble = useMemo(() => createMarblePBR(12), []);
   const domePBR = useMemo(() => createGoldMosaicPBR(), []);
   const techWallTex = useMemo(() => createTechWallTexture(), []);
 
@@ -356,8 +360,8 @@ export function Basilica({ isMobile }: BasilicaProps) {
   );
 
   const floorPBR = isDark ? darkFloor : lightFloor;
-  const wallColor = isDark ? '#3B3229' : '#DFD4C0';
-  const columnColor = isDark ? '#2B231C' : '#DDD2BF';
+  const wallColor = isDark ? '#B5A690' : '#E4D8C4';
+  const columnColor = isDark ? '#C4B49C' : '#E7DCCB';
 
   const clerestoryAngles = useMemo(
     () => Array.from({ length: 20 }, (_, i) => (i / 20) * Math.PI * 2),
@@ -488,10 +492,10 @@ export function Basilica({ isMobile }: BasilicaProps) {
         <meshStandardMaterial
           map={wallPBR.map}
           bumpMap={wallPBR.bumpMap}
-          bumpScale={0.06}
+          bumpScale={0.035}
           roughnessMap={wallPBR.roughnessMap}
           color={wallColor}
-          roughness={0.92}
+          roughness={0.94}
           side={THREE.BackSide}
         />
       </mesh>
@@ -500,7 +504,7 @@ export function Basilica({ isMobile }: BasilicaProps) {
       <PortraitMedallion />
 
       {COLUMN_RING_POSITIONS.map(([x, z], idx) => (
-        <MarbleColumn key={idx} position={[x, 0, z]} stoneColor={columnColor} />
+        <MarbleColumn key={idx} position={[x, 0, z]} stoneColor={columnColor} marble={marble} />
       ))}
 
       {/* North Wing: Tech Stack Mosaic Wall */}

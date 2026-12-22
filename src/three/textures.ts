@@ -157,7 +157,7 @@ export function createFloorPBR(mode: 'dark' | 'light'): PBRTextureSet {
   };
 }
 
-/** Low-contrast aged Byzantine stone/terracotta masonry PBR (NO loud red/white stripes) */
+/** Large irregular limestone ashlar — reads as stone, not timber siding. */
 export function createStoneWallPBR(): PBRTextureSet {
   const size = 512;
   const [cMap, ctx] = makeCanvas(size);
@@ -165,51 +165,95 @@ export function createStoneWallPBR(): PBRTextureSet {
   const [cRough, rCtx] = makeCanvas(size);
   const rand = seededRandom(505);
 
-  // Subtle warm aged mortar bed
-  ctx.fillStyle = '#9A8B76';
+  ctx.fillStyle = '#6E6254';
   ctx.fillRect(0, 0, size, size);
-  bCtx.fillStyle = '#404040';
+  bCtx.fillStyle = '#303030';
   bCtx.fillRect(0, 0, size, size);
-  rCtx.fillStyle = '#EAEAEA';
+  rCtx.fillStyle = '#C8C8C8';
   rCtx.fillRect(0, 0, size, size);
 
-  const rows = 10;
-  const rowH = size / rows;
-  for (let y = 0; y < rows; y++) {
-    const cols = y % 3 === 0 ? 5 : 4;
-    const colW = size / cols;
-    const offset = (y % 2) * (colW * 0.5);
-    for (let x = -1; x <= cols; x++) {
-      const px = x * colW + offset;
-      const py = y * rowH;
+  let y = 0;
+  while (y < size) {
+    const rowH = 46 + Math.floor(rand() * 38);
+    let x = -(rand() * 40);
+    while (x < size) {
+      const colW = 70 + Math.floor(rand() * 110);
       const tone = rand();
-      // Subtle weathered travertine & muted terracotta-ochre variation
-      const r = Math.floor(172 + tone * 26 - (y % 3 === 0 ? 8 : 0));
-      const g = Math.floor(154 + tone * 24 - (y % 3 === 0 ? 12 : 0));
-      const b = Math.floor(130 + tone * 22 - (y % 3 === 0 ? 14 : 0));
-      ctx.fillStyle = `rgb(${r}, ${g}, ${b})`;
-      ctx.fillRect(px + 2, py + 2, colW - 4, rowH - 4);
-
-      // Subtle mineral speckle
-      for (let s = 0; s < 14; s++) {
-        ctx.fillStyle = `rgba(60, 48, 36, ${rand() * 0.08})`;
-        ctx.fillRect(px + 3 + rand() * (colW - 6), py + 3 + rand() * (rowH - 6), 3, 3);
+      const r = Math.floor(148 + tone * 38);
+      const g = Math.floor(136 + tone * 32);
+      const b = Math.floor(118 + tone * 28);
+      ctx.fillStyle = `rgb(${r},${g},${b})`;
+      ctx.fillRect(x + 2, y + 2, colW - 4, rowH - 4);
+      for (let s = 0; s < 18; s++) {
+        ctx.fillStyle = `rgba(70, 58, 42, ${rand() * 0.12})`;
+        ctx.fillRect(x + rand() * colW, y + rand() * rowH, 2, 2);
       }
-
-      const bumpShade = Math.floor(165 + tone * 55);
-      bCtx.fillStyle = `rgb(${bumpShade}, ${bumpShade}, ${bumpShade})`;
-      bCtx.fillRect(px + 2, py + 2, colW - 4, rowH - 4);
-
-      const roughShade = Math.floor(165 + rand() * 55);
-      rCtx.fillStyle = `rgb(${roughShade}, ${roughShade}, ${roughShade})`;
-      rCtx.fillRect(px + 2, py + 2, colW - 4, rowH - 4);
+      const bump = Math.floor(150 + tone * 70);
+      bCtx.fillStyle = `rgb(${bump},${bump},${bump})`;
+      bCtx.fillRect(x + 2, y + 2, colW - 4, rowH - 4);
+      const rough = Math.floor(140 + rand() * 70);
+      rCtx.fillStyle = `rgb(${rough},${rough},${rough})`;
+      rCtx.fillRect(x + 2, y + 2, colW - 4, rowH - 4);
+      x += colW;
     }
+    y += rowH;
   }
 
   return {
-    map: configureRepeat(new THREE.CanvasTexture(cMap), 4, 2, true),
-    bumpMap: configureRepeat(new THREE.CanvasTexture(cBump), 4, 2, false),
-    roughnessMap: configureRepeat(new THREE.CanvasTexture(cRough), 4, 2, false),
+    map: configureRepeat(new THREE.CanvasTexture(cMap), 2.2, 1.4, true),
+    bumpMap: configureRepeat(new THREE.CanvasTexture(cBump), 2.2, 1.4, false),
+    roughnessMap: configureRepeat(new THREE.CanvasTexture(cRough), 2.2, 1.4, false),
+  };
+}
+
+/** Veined museum marble for plinths and columns. */
+export function createMarblePBR(seed = 91): PBRTextureSet {
+  const size = 512;
+  const [cMap, ctx] = makeCanvas(size);
+  const [cBump, bCtx] = makeCanvas(size);
+  const [cRough, rCtx] = makeCanvas(size);
+  const rand = seededRandom(seed);
+
+  const base = ctx.createLinearGradient(0, 0, size, size);
+  base.addColorStop(0, '#E7DCCB');
+  base.addColorStop(0.5, '#D7C8B0');
+  base.addColorStop(1, '#C9B79A');
+  ctx.fillStyle = base;
+  ctx.fillRect(0, 0, size, size);
+  bCtx.fillStyle = '#A0A0A0';
+  bCtx.fillRect(0, 0, size, size);
+  rCtx.fillStyle = '#6A6A6A';
+  rCtx.fillRect(0, 0, size, size);
+
+  for (let i = 0; i < 16; i++) {
+    ctx.beginPath();
+    let x = rand() * size;
+    let y = rand() * size;
+    ctx.moveTo(x, y);
+    for (let s = 0; s < 18; s++) {
+      x += (rand() - 0.5) * 70;
+      y += (rand() - 0.42) * 28;
+      ctx.lineTo(x, y);
+    }
+    ctx.strokeStyle = `rgba(92, 72, 52, ${0.18 + rand() * 0.28})`;
+    ctx.lineWidth = 0.6 + rand() * 2.4;
+    ctx.stroke();
+    bCtx.strokeStyle = `rgba(40,40,40,${0.35 + rand() * 0.4})`;
+    bCtx.lineWidth = ctx.lineWidth + 1;
+    bCtx.stroke();
+  }
+
+  for (let i = 0; i < 900; i++) {
+    const x = rand() * size;
+    const y = rand() * size;
+    ctx.fillStyle = `rgba(255,255,255,${rand() * 0.08})`;
+    ctx.fillRect(x, y, 1, 1);
+  }
+
+  return {
+    map: configureRepeat(new THREE.CanvasTexture(cMap), 1, 1, true),
+    bumpMap: configureRepeat(new THREE.CanvasTexture(cBump), 1, 1, false),
+    roughnessMap: configureRepeat(new THREE.CanvasTexture(cRough), 1, 1, false),
   };
 }
 

@@ -251,6 +251,7 @@ export function HUD() {
                   <span className="mx-1.5 text-[var(--text-secondary)]">·</span>
                   <span className="text-[var(--text-secondary)]">{currentWing.roomTitle}</span>
                 </p>
+                <p className="text-[10px] text-[var(--text-secondary)]">Drag to look around · tap a plinth to read</p>
               </motion.div>
             )}
 

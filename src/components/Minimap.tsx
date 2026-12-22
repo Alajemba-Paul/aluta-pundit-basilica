@@ -1,68 +1,67 @@
-import { motion } from 'framer-motion';
 import { WINGS } from '../data/museumData';
 import { useMuseumStore } from '../store/useMuseumStore';
+
+const SHORT: Record<string, string> = {
+  home: 'Dome',
+  projects: 'North',
+  leadership: 'East',
+  media: 'West',
+  achievements: 'South',
+  guestbook: 'Alcove',
+  contact: 'Altar',
+};
 
 export function Minimap() {
   const activeWing = useMuseumStore((s) => s.activeWing);
   const setActiveWing = useMuseumStore((s) => s.setActiveWing);
   const viewMode = useMuseumStore((s) => s.viewMode);
-
   if (viewMode !== '3d') return null;
 
-  return (
-    <motion.div
-      initial={{ opacity: 0, scale: 0.94 }}
-      animate={{ opacity: 1, scale: 1 }}
-      transition={{ duration: 0.3, ease: [0.23, 1, 0.32, 1] }}
-      className="glass-surface pointer-events-auto fixed bottom-20 left-3 z-30 hidden h-[118px] w-[118px] rounded-2xl p-2 sm:block md:bottom-auto md:left-auto md:right-5 md:top-[68px]"
-      aria-label="Basilica floor plan minimap"
-    >
-      <svg viewBox="0 0 100 100" className="h-full w-full" role="img" aria-label="Floor plan">
-        {/* Basilica cruciform outline */}
-        <path
-          d="M38 10 H62 V38 H90 V62 H62 V90 H38 V62 H10 V38 H38 Z"
-          fill="none"
-          stroke="currentColor"
-          strokeOpacity="0.18"
-          strokeWidth="1.5"
-        />
-        {/* Central dome circle */}
-        <circle
-          cx="50"
-          cy="50"
-          r="15"
-          fill="none"
-          stroke="#D4AF37"
-          strokeOpacity="0.4"
-          strokeWidth="1"
-          strokeDasharray="2 2"
-        />
+  const active = WINGS.find((w) => w.id === activeWing) ?? WINGS[0];
 
-        {/* Interactive wing nodes */}
+  return (
+    <div className="museum-panel pointer-events-auto fixed right-3 top-[64px] z-30 w-[148px] rounded-xl p-2 sm:right-5 sm:top-[72px] sm:w-[168px]">
+      <p className="px-1 pb-1 text-[9px] font-semibold uppercase tracking-[0.18em] text-[#8E6F1A] dark:text-[#D4AF37]">
+        Floor plan
+      </p>
+      <svg viewBox="0 0 100 100" className="h-[112px] w-full" role="img" aria-label="Basilica floor plan">
+        <path
+          d="M34 8 H66 V34 H92 V66 H66 V92 H34 V66 H8 V34 H34 Z"
+          fill="currentColor"
+          fillOpacity="0.06"
+          stroke="currentColor"
+          strokeOpacity="0.35"
+          strokeWidth="1.4"
+        />
+        <circle cx="50" cy="50" r="12" fill="none" stroke="#D4AF37" strokeOpacity="0.7" strokeWidth="1" />
         {WINGS.map((w) => {
           const [cx, cy] = w.mapPos;
-          const active = activeWing === w.id;
+          const on = activeWing === w.id;
           return (
-            <g
-              key={w.id}
-              onClick={() => setActiveWing(w.id)}
-              className="cursor-pointer"
-            >
-              <title>{w.label}</title>
-              {active && (
-                <circle cx={cx} cy={cy} r="7.5" fill="#D4AF37" fillOpacity="0.22" />
-              )}
-              <circle
-                cx={cx}
-                cy={cy}
-                r={active ? 4.2 : 3.0}
-                fill={active ? '#D4AF37' : 'currentColor'}
-                fillOpacity={active ? 1 : 0.45}
-              />
+            <g key={w.id} onClick={() => setActiveWing(w.id)} className="cursor-pointer">
+              <circle cx={cx} cy={cy} r="11" fill="transparent" />
+              <circle cx={cx} cy={cy} r={on ? 4.4 : 3.1} fill={on ? '#D4AF37' : 'currentColor'} fillOpacity={on ? 1 : 0.55} />
+              <text
+                x={cx}
+                y={cy + (cy > 70 ? -8 : 14)}
+                textAnchor="middle"
+                fontSize="7"
+                fill="currentColor"
+                fillOpacity={on ? 1 : 0.7}
+              >
+                {SHORT[w.id]}
+              </text>
             </g>
           );
         })}
       </svg>
-    </motion.div>
+      <button
+        type="button"
+        onClick={() => setActiveWing(active.id)}
+        className="mt-1 w-full truncate px-1 text-left text-[10px] font-medium text-[var(--text-primary)]"
+      >
+        {active.label}
+      </button>
+    </div>
   );
 }
