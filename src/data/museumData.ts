@@ -120,7 +120,7 @@ export const IDENTITY = {
   brand: 'Paul The Pundit',
   monogram: 'PA',
   subtitle:
-    'Software engineer and Web3 builder. Led a 400+ builder club, a student union, and a sports broadcast.',
+    "Software engineer & Web3 builder. Led a 400+ builder club, a 30,000+ student union, and Owerri's biggest sports radio show.",
   proofChips: ['B.Tech Software Engineering, FUTO', 'Injective', 'Hot 99.5 FM'],
   location: 'Owerri, Imo State, Nigeria',
   email: 'paulthepundit@gmail.com',
