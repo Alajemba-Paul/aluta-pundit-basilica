@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { motion, useInView, useReducedMotion } from 'framer-motion';
 import { ArrowUpRight } from 'lucide-react';
 import {
   EXHIBITS,
@@ -26,14 +27,118 @@ const SECTIONS: {
   { id: 'achievements', title: 'Achievements', code: '04' },
 ];
 
+const EASE_OUT: [number, number, number, number] = [0.22, 1, 0.36, 1];
+
+interface DossierSectionProps {
+  id: string;
+  code: string;
+  title: string;
+  children: ReactNode;
+}
+
+/**
+ * Lightweight archival progressive reveal: when a section enters view,
+ * a subtle phosphor-green scan rule and two faint cursor tags sweep past
+ * the header in ~650ms before fading out. Skipped under reduced motion.
+ */
+function DossierSection({ id, code, title, children }: DossierSectionProps) {
+  const ref = useRef<HTMLElement>(null);
+  const inView = useInView(ref, { once: true, amount: 0.12 });
+  const prefersReduced = useReducedMotion() ?? false;
+  const [showSweep, setShowSweep] = useState(false);
+
+  useEffect(() => {
+    if (!inView || prefersReduced) return;
+    setShowSweep(true);
+    const timer = window.setTimeout(() => setShowSweep(false), 780);
+    return () => window.clearTimeout(timer);
+  }, [inView, prefersReduced]);
+
+  const revealed = prefersReduced || inView;
+
+  return (
+    <section
+      ref={ref}
+      id={id}
+      className="scroll-mt-20 space-y-4"
+    >
+      <div className="relative flex items-baseline gap-2 overflow-hidden border-b border-[rgba(244,239,230,0.1)] pb-2">
+        <span className="font-mono text-[11px] text-[#4ADE80]/80">{code}</span>
+        <h2 className="font-display text-sm font-semibold tracking-[0.08em] text-[#F4EFE6]">
+          {title}
+        </h2>
+
+        {showSweep && (
+          <>
+            <motion.span
+              aria-hidden="true"
+              initial={{ scaleX: 0, opacity: 0.7 }}
+              animate={{ scaleX: 1, opacity: [0.7, 0.9, 0] }}
+              transition={{ duration: 0.65, ease: EASE_OUT }}
+              style={{ transformOrigin: 'left center' }}
+              className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-[#4ADE80]"
+            />
+            <motion.span
+              aria-hidden="true"
+              initial={{ left: '0%', opacity: 0 }}
+              animate={{ left: '82%', opacity: [0, 0.85, 0] }}
+              transition={{ duration: 0.68, ease: EASE_OUT }}
+              className="pointer-events-none absolute bottom-1.5 flex items-center gap-1.5 font-mono text-[9px] text-[#4ADE80]/85"
+            >
+              <span className="inline-block h-1.5 w-1.5 rounded-full bg-[#4ADE80]" />
+              <span>index-agent</span>
+            </motion.span>
+          </>
+        )}
+      </div>
+
+      <motion.div
+        initial={prefersReduced ? false : { opacity: 0, y: 6 }}
+        animate={revealed ? { opacity: 1, y: 0 } : { opacity: 0, y: 6 }}
+        transition={{ duration: prefersReduced ? 0 : 0.22, ease: EASE_OUT }}
+        className="space-y-3"
+      >
+        {children}
+      </motion.div>
+    </section>
+  );
+}
+
 export function ListView({ onSelectExhibit, onToast }: ListViewProps) {
   const [portraitFailed, setPortraitFailed] = useState(false);
+  const prefersReduced = useReducedMotion() ?? false;
+  const [headerSwept, setHeaderSwept] = useState(false);
+
+  useEffect(() => {
+    if (prefersReduced) return;
+    setHeaderSwept(true);
+    const timer = window.setTimeout(() => setHeaderSwept(false), 820);
+    return () => window.clearTimeout(timer);
+  }, [prefersReduced]);
 
   return (
     <main className="sheet-scroll h-full w-full bg-[#090908] px-4 pb-16 pt-20 text-[#F4EFE6] sm:px-6">
       <div className="mx-auto max-w-2xl space-y-10">
         {/* Header Dossier Block */}
-        <section id="dossier-home" className="border-b border-[rgba(244,239,230,0.12)] pb-8">
+        <motion.section
+          id="dossier-home"
+          initial={prefersReduced ? false : { opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: prefersReduced ? 0 : 0.24, ease: EASE_OUT }}
+          className="relative overflow-hidden border-b border-[rgba(244,239,230,0.12)] pb-8"
+        >
+          {headerSwept && (
+            <motion.span
+              aria-hidden="true"
+              initial={{ left: '0%', opacity: 0 }}
+              animate={{ left: '80%', opacity: [0, 0.75, 0] }}
+              transition={{ duration: 0.72, ease: EASE_OUT }}
+              className="pointer-events-none absolute top-0 flex items-center gap-1.5 font-mono text-[9px] text-[#4ADE80]/80"
+            >
+              <span className="inline-block h-1.5 w-1.5 rounded-full bg-[#4ADE80]" />
+              <span>dossier-sync</span>
+            </motion.span>
+          )}
           <div className="flex items-start gap-4">
             <div className="paper-polaroid h-24 w-20 shrink-0 p-1 pb-2">
               {!portraitFailed ? (
@@ -72,30 +177,30 @@ export function ListView({ onSelectExhibit, onToast }: ListViewProps) {
           <p className="mt-4 font-quote text-base italic text-[#C5BAA8]">
             “{IDENTITY.epigraphs[0]}”
           </p>
-        </section>
+        </motion.section>
 
         {/* Exhibit Sections */}
         {SECTIONS.map((section) => {
           const items = EXHIBITS.filter((e) => e.wing === section.id);
           return (
-            <section
+            <DossierSection
               key={section.id}
               id={`dossier-${section.id}`}
-              className="scroll-mt-20 space-y-4"
+              code={section.code}
+              title={section.title}
             >
-              <div className="flex items-baseline gap-2 border-b border-[rgba(244,239,230,0.1)] pb-2">
-                <span className="font-mono text-[11px] text-[#4ADE80]/80">
-                  {section.code}
-                </span>
-                <h2 className="font-display text-sm font-semibold tracking-[0.08em] text-[#F4EFE6]">
-                  {section.title}
-                </h2>
-              </div>
-
               <div className="space-y-3">
-                {items.map((item) => (
-                  <article
+                {items.map((item, idx) => (
+                  <motion.article
                     key={item.id}
+                    initial={prefersReduced ? false : { opacity: 0, y: 6 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true, amount: 0.1 }}
+                    transition={{
+                      duration: prefersReduced ? 0 : 0.2,
+                      delay: prefersReduced ? 0 : Math.min(idx * 0.035, 0.18),
+                      ease: EASE_OUT,
+                    }}
                     className="rounded-[4px] border border-[rgba(244,239,230,0.1)] bg-[#11100E] p-4"
                   >
                     <div className="flex items-start justify-between gap-3">
@@ -114,7 +219,7 @@ export function ListView({ onSelectExhibit, onToast }: ListViewProps) {
                       <button
                         type="button"
                         onClick={() => onSelectExhibit(item)}
-                        className="ctrl-press shrink-0 rounded-[2px] border border-[rgba(74,222,128,0.3)] px-2 py-1 font-mono text-[10px] text-[#4ADE80]"
+                        className="ctrl-press shrink-0 rounded-[2px] border border-[rgba(74,222,128,0.3)] px-2.5 py-1 font-mono text-[10px] text-[#4ADE80]"
                       >
                         [ OPEN ]
                       </button>
@@ -142,7 +247,7 @@ export function ListView({ onSelectExhibit, onToast }: ListViewProps) {
                         ))}
                       </div>
                     )}
-                  </article>
+                  </motion.article>
                 ))}
               </div>
 
@@ -165,30 +270,17 @@ export function ListView({ onSelectExhibit, onToast }: ListViewProps) {
                   </div>
                 </div>
               )}
-            </section>
+            </DossierSection>
           );
         })}
 
         {/* Guestbook */}
-        <section id="dossier-guestbook" className="scroll-mt-20 space-y-4">
-          <div className="flex items-baseline gap-2 border-b border-[rgba(244,239,230,0.1)] pb-2">
-            <span className="font-mono text-[11px] text-[#4ADE80]/80">05</span>
-            <h2 className="font-display text-sm font-semibold tracking-[0.08em] text-[#F4EFE6]">
-              I Was Here
-            </h2>
-          </div>
+        <DossierSection id="dossier-guestbook" code="05" title="I Was Here">
           <GuestbookSheet variant="list" onToast={onToast} />
-        </section>
+        </DossierSection>
 
         {/* Contact */}
-        <section id="dossier-contact" className="scroll-mt-20 space-y-4">
-          <div className="flex items-baseline gap-2 border-b border-[rgba(244,239,230,0.1)] pb-2">
-            <span className="font-mono text-[11px] text-[#4ADE80]/80">06</span>
-            <h2 className="font-display text-sm font-semibold tracking-[0.08em] text-[#F4EFE6]">
-              Contact
-            </h2>
-          </div>
-
+        <DossierSection id="dossier-contact" code="06" title="Contact">
           <div className="rounded-[4px] border border-[rgba(244,239,230,0.1)] bg-[#11100E] p-4">
             <div className="grid gap-2 sm:grid-cols-2">
               {SOCIAL_LINKS.map((social) => {
@@ -218,7 +310,7 @@ export function ListView({ onSelectExhibit, onToast }: ListViewProps) {
               })}
             </div>
           </div>
-        </section>
+        </DossierSection>
       </div>
     </main>
   );

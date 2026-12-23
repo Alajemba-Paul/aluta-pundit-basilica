@@ -122,12 +122,12 @@ function getMinScale(vpW: number, vpH: number): number {
 function computeHomeView(vpW: number, vpH: number): ViewState {
   if (vpW < 768) {
     return computeFitView(
-      { x: HOME_PIN.x - 16, y: HOME_PIN.y - 26, w: HOME_PIN.w + 32, h: 270 },
+      { x: HOME_PIN.x - 115, y: HOME_PIN.y - 48, w: HOME_PIN.w + 205, h: 420 },
       vpW,
       vpH,
-      62,
-      58,
-      12,
+      64,
+      60,
+      14,
     );
   }
   const scale = computeFitScale(vpW, vpH);
@@ -960,7 +960,7 @@ export function CaseBoardCanvas({
             transition:
               'transform 180ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms cubic-bezier(0.22, 1, 0.36, 1)',
           }}
-          className="paper-memo paper-grain paper-lift absolute flex items-center justify-center focus:outline-none"
+          className="paper-memo paper-grain paper-lift touch-hit-expand absolute flex items-center justify-center focus:outline-none"
         >
           <span
             aria-hidden="true"

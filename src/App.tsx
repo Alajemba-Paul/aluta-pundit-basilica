@@ -227,14 +227,21 @@ export default function App() {
           )}
 
           {/* Minimal Top Controls — NO bottom dock */}
-          <header className="safe-top pointer-events-none fixed inset-x-0 top-0 z-40 flex items-start justify-between px-3 sm:px-5">
+          <header
+            className={[
+              'safe-top pointer-events-none fixed inset-x-0 top-0 z-40 flex items-start justify-between px-3 sm:px-5',
+              viewMode === 'dossier'
+                ? 'bg-gradient-to-b from-[#090908] via-[#090908]/90 to-transparent pb-4'
+                : '',
+            ].join(' ')}
+          >
             <div ref={menuRef} className="pointer-events-auto relative">
               <button
                 type="button"
                 onClick={() => setMenuOpen((o) => !o)}
                 aria-expanded={menuOpen}
                 aria-haspopup="menu"
-                className="ctrl-press rounded-[2px] border border-[rgba(244,239,230,0.22)] bg-[#0A0908]/95 px-3 py-1.5 font-mono text-[11px] font-medium tracking-[0.06em] text-[#F4EFE6]"
+                className="ctrl-press inline-flex min-h-[36px] items-center rounded-[2px] border border-[rgba(244,239,230,0.22)] bg-[#0A0908]/95 px-3 py-1.5 font-mono text-[11px] font-medium tracking-[0.06em] text-[#F4EFE6]"
               >
                 [ CASE FILES ]
               </button>
@@ -380,7 +387,7 @@ export default function App() {
                 type="button"
                 onClick={cycleAudioTrack}
                 aria-label={`Audio track: ${trackLabel}. Tap to switch track.`}
-                className="ctrl-press inline-flex items-center gap-1.5 rounded-[2px] border border-[rgba(244,239,230,0.18)] bg-[#0A0908]/95 px-2.5 py-1.5 font-mono text-[10px] text-[#C5BAA8]"
+                className="ctrl-press inline-flex min-h-[36px] items-center gap-1.5 rounded-[2px] border border-[rgba(244,239,230,0.18)] bg-[#0A0908]/95 px-2.5 py-1.5 font-mono text-[10px] text-[#C5BAA8]"
               >
                 {audioTrack === 'off' ? (
                   <VolumeX className="h-3.5 w-3.5 shrink-0 text-[#8A8073]" strokeWidth={1.75} />

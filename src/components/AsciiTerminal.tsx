@@ -321,7 +321,9 @@ export function AsciiTerminal({
     <div
       className={[
         'pointer-events-none fixed inset-0 z-50 flex flex-col justify-end p-2.5 sm:p-5 md:items-end md:justify-center',
-        storyboardActive ? 'pb-16 sm:pb-20 md:pb-5' : 'safe-bottom',
+        storyboardActive
+          ? 'pb-[calc(4.5rem+env(safe-area-inset-bottom))] sm:pb-20 md:pb-5'
+          : 'safe-bottom',
       ].join(' ')}
       role="dialog"
       aria-modal="false"
@@ -332,7 +334,10 @@ export function AsciiTerminal({
           e.stopPropagation();
           skipTyping();
         }}
-        className="crt-terminal pointer-events-auto flex max-h-[64dvh] w-full max-w-[440px] flex-col overflow-hidden md:max-h-[82dvh] md:w-[420px]"
+        className={[
+          'crt-terminal pointer-events-auto flex w-full max-w-[440px] flex-col overflow-hidden md:max-h-[82dvh] md:w-[420px]',
+          storyboardActive ? 'max-h-[58dvh]' : 'max-h-[64dvh]',
+        ].join(' ')}
       >
         <div className="flex items-center justify-between border-b border-[rgba(74,222,128,0.26)] bg-[#070C07] px-3 py-2 font-mono text-[10.5px]">
           <span className="truncate text-[#22C55E]/90">{exhibit.stamp}</span>

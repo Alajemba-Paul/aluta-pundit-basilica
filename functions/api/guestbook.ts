@@ -1,5 +1,14 @@
-/// Cloudflare Pages Function: /api/guestbook
-/// Enforces one signature per IP using SHA-256 hashed CF-Connecting-IP stored in D1.
+/// Cloudflare API Handler: /api/guestbook
+/// - Enforces one signature per IP using SHA-256 hashed CF-Connecting-IP stored in D1 (UNIQUE).
+/// - Applies in-worker per-IP rate limiting (6 POSTs / 10 minutes) returning 429 JSON.
+/// - Sanitizes name/message (control chars & < > stripped) and never leaks internal errors.
+
+import {
+  JSON_HEADERS,
+  checkRateLimit,
+  hashClientIp,
+  sanitizeText,
+} from './_security';
 
 interface D1PreparedStatement {
   bind(...values: unknown[]): D1PreparedStatement;
@@ -26,37 +35,6 @@ interface GuestbookRow {
   name: string;
   message: string;
   created_at: string;
-}
-
-const JSON_HEADERS = {
-  'Content-Type': 'application/json; charset=utf-8',
-  'Cache-Control': 'no-store',
-};
-
-function sanitizeText(input: unknown, maxLen: number): string {
-  if (typeof input !== 'string') return '';
-  return input
-    .replace(/[\u0000-\u001F\u007F]/g, '')
-    .replace(/[<>]/g, '')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .slice(0, maxLen);
-}
-
-async function sha256Hex(raw: string): Promise<string> {
-  const bytes = new TextEncoder().encode(raw);
-  const digest = await crypto.subtle.digest('SHA-256', bytes);
-  return Array.from(new Uint8Array(digest))
-    .map((b) => b.toString(16).padStart(2, '0'))
-    .join('');
-}
-
-function extractClientIp(request: Request): string {
-  const cfIp = request.headers.get('CF-Connecting-IP');
-  if (cfIp && cfIp.trim()) return cfIp.trim();
-  const forwarded = request.headers.get('X-Forwarded-For');
-  if (forwarded) return forwarded.split(',')[0].trim();
-  return 'local-dev-ip';
 }
 
 export async function onRequestGet(context: EventContext<Env>): Promise<Response> {
@@ -96,6 +74,21 @@ export async function onRequestPost(context: EventContext<Env>): Promise<Respons
       );
     }
 
+    const ipHash = await hashClientIp(context.request, 'paul-the-pundit-pinboard');
+    const rate = checkRateLimit('guestbook', ipHash);
+    if (!rate.allowed) {
+      return new Response(
+        JSON.stringify({ error: 'Too many requests. Please try again in a few minutes.' }),
+        {
+          status: 429,
+          headers: {
+            ...JSON_HEADERS,
+            'Retry-After': String(rate.retryAfterSec),
+          },
+        },
+      );
+    }
+
     let body: { name?: unknown; message?: unknown };
     try {
       body = (await context.request.json()) as { name?: unknown; message?: unknown };
@@ -115,9 +108,6 @@ export async function onRequestPost(context: EventContext<Env>): Promise<Respons
         headers: JSON_HEADERS,
       });
     }
-
-    const ip = extractClientIp(context.request);
-    const ipHash = await sha256Hex(`paul-the-pundit-pinboard::${ip}`);
 
     const existing = await context.env.DB.prepare(
       `SELECT id FROM guestbook WHERE ip_hash = ? LIMIT 1`,

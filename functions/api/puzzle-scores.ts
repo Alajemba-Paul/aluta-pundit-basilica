@@ -1,5 +1,15 @@
-/// Cloudflare Pages Function: /api/puzzle-scores
-/// Stores and returns each player's single fastest 4x4 Evidence Puzzle solve time sorted by solve_ms ASC.
+/// Cloudflare API Handler: /api/puzzle-scores
+/// - Stores and returns each player's single fastest 4x4 Evidence Puzzle solve time.
+/// - Applies in-worker per-IP rate limiting (6 POSTs / 10 minutes) returning 429 JSON.
+/// - Lightweight anti-abuse: enforces minimum plausible solve time (8s) and validates
+///   optional client-reported started_at timestamp against server clock.
+
+import {
+  JSON_HEADERS,
+  checkRateLimit,
+  hashClientIp,
+  sanitizeText,
+} from './_security';
 
 interface D1PreparedStatement {
   bind(...values: unknown[]): D1PreparedStatement;
@@ -28,20 +38,9 @@ interface PuzzleScoreRow {
   created_at: string;
 }
 
-const JSON_HEADERS = {
-  'Content-Type': 'application/json; charset=utf-8',
-  'Cache-Control': 'no-store',
-};
-
-function sanitizeName(input: unknown): string {
-  if (typeof input !== 'string') return '';
-  return input
-    .replace(/[\u0000-\u001F\u007F]/g, '')
-    .replace(/[<>]/g, '')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .slice(0, 40);
-}
+const MIN_SOLVE_MS = 8_000;
+const MAX_SOLVE_MS = 3_600_000;
+const CLOCK_SKEW_MS = 5_000;
 
 export async function onRequestGet(context: EventContext<Env>): Promise<Response> {
   try {
@@ -92,9 +91,28 @@ export async function onRequestPost(context: EventContext<Env>): Promise<Respons
       );
     }
 
-    let body: { name?: unknown; solve_ms?: unknown };
+    const ipHash = await hashClientIp(context.request, 'paul-the-pundit-puzzle');
+    const rate = checkRateLimit('puzzle-scores', ipHash);
+    if (!rate.allowed) {
+      return new Response(
+        JSON.stringify({ error: 'Too many submissions. Please try again in a few minutes.' }),
+        {
+          status: 429,
+          headers: {
+            ...JSON_HEADERS,
+            'Retry-After': String(rate.retryAfterSec),
+          },
+        },
+      );
+    }
+
+    let body: { name?: unknown; solve_ms?: unknown; started_at?: unknown };
     try {
-      body = (await context.request.json()) as { name?: unknown; solve_ms?: unknown };
+      body = (await context.request.json()) as {
+        name?: unknown;
+        solve_ms?: unknown;
+        started_at?: unknown;
+      };
     } catch {
       return new Response(JSON.stringify({ error: 'Invalid JSON payload.' }), {
         status: 400,
@@ -102,7 +120,7 @@ export async function onRequestPost(context: EventContext<Env>): Promise<Respons
       });
     }
 
-    const name = sanitizeName(body.name);
+    const name = sanitizeText(body.name, 40);
     const solveMs =
       typeof body.solve_ms === 'number' && Number.isFinite(body.solve_ms)
         ? Math.floor(body.solve_ms)
@@ -115,11 +133,38 @@ export async function onRequestPost(context: EventContext<Env>): Promise<Respons
       );
     }
 
-    if (!Number.isInteger(solveMs) || solveMs <= 0 || solveMs > 3_600_000) {
+    if (!Number.isInteger(solveMs) || solveMs <= 0 || solveMs > MAX_SOLVE_MS) {
       return new Response(
-        JSON.stringify({ error: 'solve_ms must be a positive integer.' }),
+        JSON.stringify({ error: 'solve_ms must be a valid positive integer.' }),
         { status: 400, headers: JSON_HEADERS },
       );
+    }
+
+    if (solveMs < MIN_SOLVE_MS) {
+      return new Response(
+        JSON.stringify({ error: 'Solve time is below the minimum plausible limit (8.0s).' }),
+        { status: 400, headers: JSON_HEADERS },
+      );
+    }
+
+    // Optional lightweight timestamp check to raise the bar against instant automated POSTs.
+    if (body.started_at !== undefined) {
+      const startedAt =
+        typeof body.started_at === 'number' && Number.isFinite(body.started_at)
+          ? Math.floor(body.started_at)
+          : NaN;
+      const now = Date.now();
+      if (
+        !Number.isInteger(startedAt) ||
+        startedAt <= 0 ||
+        startedAt > now + CLOCK_SKEW_MS ||
+        now - startedAt < solveMs - CLOCK_SKEW_MS
+      ) {
+        return new Response(
+          JSON.stringify({ error: 'Invalid solve timing metadata.' }),
+          { status: 400, headers: JSON_HEADERS },
+        );
+      }
     }
 
     const existing = await context.env.DB.prepare(

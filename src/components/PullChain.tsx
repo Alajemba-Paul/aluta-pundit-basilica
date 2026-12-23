@@ -69,7 +69,7 @@ export function PullChain({ lit, onPull, variant, reducedMotion }: PullChainProp
             });
           }}
           style={{ y: pullY }}
-          className="group relative flex touch-none flex-col items-center pt-0 focus:outline-none"
+          className="group relative flex touch-none flex-col items-center px-6 pt-0 focus:outline-none"
         >
           {/* Hanging cord/beaded chain from top edge */}
           <span
@@ -140,7 +140,7 @@ export function PullChain({ lit, onPull, variant, reducedMotion }: PullChainProp
         });
       }}
       style={{ y: pullY }}
-      className="pointer-events-auto flex touch-none flex-col items-center focus:outline-none"
+      className="pointer-events-auto flex touch-none flex-col items-center px-5 pb-3 focus:outline-none"
     >
       <span className="flex flex-col items-center gap-[3px]" aria-hidden="true">
         {Array.from({ length: 12 }).map((_, i) => (

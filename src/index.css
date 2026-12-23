@@ -320,6 +320,13 @@ select {
   padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
 }
 
+/* Invisible expanded hit area for smaller pinned items on touch screens */
+.touch-hit-expand::after {
+  content: '';
+  position: absolute;
+  inset: -10px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .bulb-ignite {
     animation: none;

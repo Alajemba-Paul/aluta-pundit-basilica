@@ -1,6 +1,7 @@
 /// Cloudflare Worker entry for Workers Static Assets + D1 API routes.
-/// Routes /api/guestbook and /api/puzzle-scores to the existing handlers in functions/api/,
-/// and falls back to env.ASSETS.fetch(request) for everything else.
+/// Routes /api/guestbook and /api/puzzle-scores to functions/api/, applies
+/// production-only CORS allowlisting + OPTIONS preflight handling, and attaches
+/// Content-Security-Policy & standard security headers to every response.
 
 import {
   onRequestGet as getGuestbook,
@@ -10,6 +11,13 @@ import {
   onRequestGet as getPuzzleScores,
   onRequestPost as postPuzzleScores,
 } from '../functions/api/puzzle-scores';
+import {
+  JSON_HEADERS,
+  SECURITY_HEADERS,
+  getCorsHeaders,
+  isOriginAllowed,
+  withHeaders,
+} from '../functions/api/_security';
 
 interface D1PreparedStatement {
   bind(...values: unknown[]): D1PreparedStatement;
@@ -31,39 +39,73 @@ export interface Env {
   DB: D1Database;
 }
 
-const METHOD_NOT_ALLOWED_HEADERS = {
-  'Content-Type': 'application/json; charset=utf-8',
-  'Cache-Control': 'no-store',
-};
-
-function methodNotAllowed(allow: string): Response {
+function methodNotAllowed(allow: string, extraHeaders: Record<string, string>): Response {
   return new Response(JSON.stringify({ error: 'Method not allowed.' }), {
     status: 405,
     headers: {
-      ...METHOD_NOT_ALLOWED_HEADERS,
+      ...JSON_HEADERS,
+      ...extraHeaders,
       Allow: allow,
     },
   });
+}
+
+function forbiddenOrigin(): Response {
+  return new Response(JSON.stringify({ error: 'Origin not allowed.' }), {
+    status: 403,
+    headers: {
+      ...JSON_HEADERS,
+      Vary: 'Origin',
+    },
+  });
+}
+
+async function handleApiRoute(
+  request: Request,
+  env: Env,
+  getHandler: (ctx: { request: Request; env: Env }) => Promise<Response>,
+  postHandler: (ctx: { request: Request; env: Env }) => Promise<Response>,
+): Promise<Response> {
+  const method = request.method.toUpperCase();
+  const originOk = isOriginAllowed(request);
+  const corsHeaders = getCorsHeaders(request);
+
+  if (method === 'OPTIONS') {
+    if (!originOk) return forbiddenOrigin();
+    return new Response(null, { status: 204, headers: { ...corsHeaders, ...SECURITY_HEADERS } });
+  }
+
+  if (method === 'POST' && !originOk) {
+    return withHeaders(forbiddenOrigin(), SECURITY_HEADERS);
+  }
+
+  let response: Response;
+  if (method === 'GET') {
+    response = await getHandler({ request, env });
+  } else if (method === 'POST') {
+    response = await postHandler({ request, env });
+  } else {
+    response = methodNotAllowed('GET, POST, OPTIONS', corsHeaders);
+  }
+
+  // Only emit Access-Control-Allow-Origin for allowlisted origins; always include Vary: Origin.
+  return withHeaders(response, { ...corsHeaders, ...SECURITY_HEADERS });
 }
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
     const pathname = url.pathname.replace(/\/+$/, '') || '/';
-    const method = request.method.toUpperCase();
 
     if (pathname === '/api/guestbook') {
-      if (method === 'GET') return getGuestbook({ request, env });
-      if (method === 'POST') return postGuestbook({ request, env });
-      return methodNotAllowed('GET, POST');
+      return handleApiRoute(request, env, getGuestbook, postGuestbook);
     }
 
     if (pathname === '/api/puzzle-scores') {
-      if (method === 'GET') return getPuzzleScores({ request, env });
-      if (method === 'POST') return postPuzzleScores({ request, env });
-      return methodNotAllowed('GET, POST');
+      return handleApiRoute(request, env, getPuzzleScores, postPuzzleScores);
     }
 
-    return env.ASSETS.fetch(request);
+    const assetResponse = await env.ASSETS.fetch(request);
+    return withHeaders(assetResponse, SECURITY_HEADERS);
   },
 };

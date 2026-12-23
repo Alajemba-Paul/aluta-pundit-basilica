@@ -89,6 +89,7 @@ export function EvidencePuzzle({ open, onClose, onToast }: EvidencePuzzleProps) 
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const startMsRef = useRef<number | null>(null);
+  const startedAtEpochRef = useRef<number | null>(null);
   const pulseTimerRef = useRef<number | null>(null);
   const timerRef = useRef<number | null>(null);
 
@@ -127,6 +128,7 @@ export function EvidencePuzzle({ open, onClose, onToast }: EvidencePuzzleProps) 
     stopTimer();
     clearWrongPulse();
     startMsRef.current = null;
+    startedAtEpochRef.current = null;
     setTiles(createShuffledTiles());
     setSelectedIdx(null);
     setDragIdx(null);
@@ -206,6 +208,7 @@ export function EvidencePuzzle({ open, onClose, onToast }: EvidencePuzzleProps) 
     if (startMsRef.current === null) {
       const now = performance.now();
       startMsRef.current = now;
+      startedAtEpochRef.current = Date.now();
       setStartMs(now);
     }
   };
@@ -214,6 +217,7 @@ export function EvidencePuzzle({ open, onClose, onToast }: EvidencePuzzleProps) 
     stopTimer();
     clearWrongPulse();
     startMsRef.current = null;
+    startedAtEpochRef.current = null;
     setTiles(createShuffledTiles());
     setSelectedIdx(null);
     setDragIdx(null);
@@ -310,7 +314,11 @@ export function EvidencePuzzle({ open, onClose, onToast }: EvidencePuzzleProps) 
         const res = await fetch('/api/puzzle-scores', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ name: cleanName, solve_ms: solvedMs }),
+          body: JSON.stringify({
+            name: cleanName,
+            solve_ms: solvedMs,
+            ...(startedAtEpochRef.current ? { started_at: startedAtEpochRef.current } : {}),
+          }),
         });
         const payload = (await res.json().catch(() => ({}))) as {
           score?: PuzzleScore;
