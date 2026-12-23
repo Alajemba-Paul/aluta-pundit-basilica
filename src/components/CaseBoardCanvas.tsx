@@ -797,7 +797,9 @@ export function CaseBoardCanvas({
               </p>
 
               <p className="mt-1.5 text-[11px] leading-[1.32] text-[#2A2018]">
-                {IDENTITY.subtitle}
+                {IDENTITY.subtitle.split('. Led ')[0]}.
+                <br />
+                Led {IDENTITY.subtitle.split('. Led ')[1]}
               </p>
             </div>
           </div>

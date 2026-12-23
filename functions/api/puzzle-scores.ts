@@ -52,27 +52,26 @@ export async function onRequestGet(context: EventContext<Env>): Promise<Response
       );
     }
 
-    // Deduplicate case-insensitively by player name, returning only each player's fastest solve
+    // Use a simple SQLite-safe query and deduplicate case-insensitively in JS
+    // so only each player's fastest solve is returned.
     const { results } = await context.env.DB.prepare(
       `SELECT id, name, solve_ms, created_at
-       FROM (
-         SELECT
-           id,
-           name,
-           solve_ms,
-           created_at,
-           ROW_NUMBER() OVER (
-             PARTITION BY LOWER(TRIM(name))
-             ORDER BY solve_ms ASC, created_at ASC, id ASC
-           ) AS rn
-         FROM puzzle_scores
-       )
-       WHERE rn = 1
-       ORDER BY solve_ms ASC, created_at ASC
-       LIMIT 25`,
+       FROM puzzle_scores
+       ORDER BY solve_ms ASC, created_at ASC, id ASC
+       LIMIT 200`,
     ).all<PuzzleScoreRow>();
 
-    return new Response(JSON.stringify({ scores: results ?? [] }), {
+    const bestByName = new Map<string, PuzzleScoreRow>();
+    for (const row of results ?? []) {
+      const key = row.name.trim().toLowerCase();
+      if (!bestByName.has(key)) {
+        bestByName.set(key, row);
+      }
+    }
+
+    const scores = Array.from(bestByName.values()).slice(0, 25);
+
+    return new Response(JSON.stringify({ scores }), {
       status: 200,
       headers: JSON_HEADERS,
     });
