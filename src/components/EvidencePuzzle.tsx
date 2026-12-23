@@ -47,10 +47,23 @@ function loadLocalScores(): PuzzleScore[] {
   }
 }
 
+function mergeBestScores(list: PuzzleScore[]): PuzzleScore[] {
+  const bestByName = new Map<string, PuzzleScore>();
+  for (const item of list) {
+    const key = item.name.trim().toLowerCase();
+    const existing = bestByName.get(key);
+    if (!existing || item.solve_ms < existing.solve_ms) {
+      bestByName.set(key, item);
+    }
+  }
+  return Array.from(bestByName.values())
+    .sort((a, b) => a.solve_ms - b.solve_ms)
+    .slice(0, 25);
+}
+
 function saveLocalScores(scores: PuzzleScore[]) {
   try {
-    const sorted = [...scores].sort((a, b) => a.solve_ms - b.solve_ms).slice(0, 25);
-    window.localStorage.setItem(LOCAL_SCORES_KEY, JSON.stringify(sorted));
+    window.localStorage.setItem(LOCAL_SCORES_KEY, JSON.stringify(mergeBestScores(scores)));
   } catch {
     // ignore storage limits
   }
@@ -136,12 +149,12 @@ export function EvidencePuzzle({ open, onClose, onToast }: EvidencePuzzleProps) 
       })
       .then((data) => {
         if (!active) return;
-        setScores(Array.isArray(data.scores) ? data.scores : []);
+        setScores(Array.isArray(data.scores) ? mergeBestScores(data.scores) : []);
         setUsingLocal(false);
       })
       .catch(() => {
         if (!active) return;
-        setScores(loadLocalScores());
+        setScores(mergeBestScores(loadLocalScores()));
         setUsingLocal(true);
       });
 
@@ -301,15 +314,18 @@ export function EvidencePuzzle({ open, onClose, onToast }: EvidencePuzzleProps) 
         });
         const payload = (await res.json().catch(() => ({}))) as {
           score?: PuzzleScore;
+          personal_best?: boolean;
           error?: string;
         };
         if (res.ok && payload.score) {
-          setScores((prev) =>
-            [...prev, payload.score!].sort((a, b) => a.solve_ms - b.solve_ms).slice(0, 25),
-          );
+          setScores((prev) => mergeBestScores([...prev, payload.score!]));
           setSubmitted(true);
           setName('');
-          onToast('Solve time recorded.');
+          onToast(
+            payload.personal_best === false
+              ? 'Faster personal best already on board.'
+              : 'New personal best recorded.',
+          );
           setSubmitting(false);
           return;
         }
@@ -330,7 +346,7 @@ export function EvidencePuzzle({ open, onClose, onToast }: EvidencePuzzleProps) 
       solve_ms: solvedMs,
       created_at: new Date().toISOString(),
     };
-    const next = [...scores, entry].sort((a, b) => a.solve_ms - b.solve_ms).slice(0, 25);
+    const next = mergeBestScores([...scores, entry]);
     setScores(next);
     saveLocalScores(next);
     setSubmitted(true);

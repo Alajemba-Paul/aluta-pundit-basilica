@@ -1,9 +1,10 @@
 /// Cloudflare Pages Function: /api/puzzle-scores
-/// Stores and returns fastest 4x4 Evidence Puzzle solve times sorted by solve_ms ASC.
+/// Stores and returns each player's single fastest 4x4 Evidence Puzzle solve time sorted by solve_ms ASC.
 
 interface D1PreparedStatement {
   bind(...values: unknown[]): D1PreparedStatement;
   all<T = unknown>(): Promise<{ results: T[] }>;
+  first<T = unknown>(): Promise<T | null>;
   run(): Promise<{ meta: { last_row_id?: number } }>;
 }
 
@@ -51,9 +52,22 @@ export async function onRequestGet(context: EventContext<Env>): Promise<Response
       );
     }
 
+    // Deduplicate case-insensitively by player name, returning only each player's fastest solve
     const { results } = await context.env.DB.prepare(
       `SELECT id, name, solve_ms, created_at
-       FROM puzzle_scores
+       FROM (
+         SELECT
+           id,
+           name,
+           solve_ms,
+           created_at,
+           ROW_NUMBER() OVER (
+             PARTITION BY LOWER(TRIM(name))
+             ORDER BY solve_ms ASC, created_at ASC, id ASC
+           ) AS rn
+         FROM puzzle_scores
+       )
+       WHERE rn = 1
        ORDER BY solve_ms ASC, created_at ASC
        LIMIT 25`,
     ).all<PuzzleScoreRow>();
@@ -109,7 +123,47 @@ export async function onRequestPost(context: EventContext<Env>): Promise<Respons
       );
     }
 
+    const existing = await context.env.DB.prepare(
+      `SELECT id, name, solve_ms, created_at
+       FROM puzzle_scores
+       WHERE LOWER(TRIM(name)) = LOWER(?)
+       ORDER BY solve_ms ASC, created_at ASC, id ASC
+       LIMIT 1`,
+    )
+      .bind(name)
+      .first<PuzzleScoreRow>();
+
     const createdAt = new Date().toISOString();
+
+    if (existing) {
+      if (solveMs < existing.solve_ms) {
+        await context.env.DB.prepare(
+          `UPDATE puzzle_scores
+           SET name = ?, solve_ms = ?, created_at = ?
+           WHERE id = ?`,
+        )
+          .bind(name, solveMs, createdAt, existing.id)
+          .run();
+
+        const updated: PuzzleScoreRow = {
+          id: existing.id,
+          name,
+          solve_ms: solveMs,
+          created_at: createdAt,
+        };
+        return new Response(JSON.stringify({ score: updated, personal_best: true }), {
+          status: 200,
+          headers: JSON_HEADERS,
+        });
+      }
+
+      // Existing solve is already faster or equal — keep it.
+      return new Response(JSON.stringify({ score: existing, personal_best: false }), {
+        status: 200,
+        headers: JSON_HEADERS,
+      });
+    }
+
     const result = await context.env.DB.prepare(
       `INSERT INTO puzzle_scores (name, solve_ms, created_at)
        VALUES (?, ?, ?)`,
@@ -124,7 +178,7 @@ export async function onRequestPost(context: EventContext<Env>): Promise<Respons
       created_at: createdAt,
     };
 
-    return new Response(JSON.stringify({ score }), {
+    return new Response(JSON.stringify({ score, personal_best: true }), {
       status: 201,
       headers: JSON_HEADERS,
     });
