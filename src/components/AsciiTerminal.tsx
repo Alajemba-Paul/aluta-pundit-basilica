@@ -11,7 +11,6 @@ import {
 import { ArrowUpRight } from 'lucide-react';
 import { type Exhibit } from '../data/museumData';
 import { usePrefersReducedMotion } from '../hooks/usePreferences';
-import { playKeyTick } from '../utils/soundEffects';
 
 const WireframeObject = lazy(() => import('./WireframeObject'));
 
@@ -42,7 +41,6 @@ class WireframeErrorBoundary extends Component<
 
 interface AsciiTerminalProps {
   exhibit: Exhibit;
-  soundEnabled: boolean;
   storyboardActive: boolean;
   onTypingChange?: (typing: boolean) => void;
   onClose: () => void;
@@ -214,7 +212,6 @@ function TerminalImage({
 
 export function AsciiTerminal({
   exhibit,
-  soundEnabled,
   storyboardActive,
   onTypingChange,
   onClose,
@@ -259,7 +256,6 @@ export function AsciiTerminal({
       setTypedChars(current);
 
       if (current < totalChars) {
-        playKeyTick(soundEnabled);
         const delay = current === pauseAfterChars ? 240 : 30;
         timeoutRef.current = window.setTimeout(tick, delay);
       } else {
@@ -278,7 +274,7 @@ export function AsciiTerminal({
       }
       onTypingChange?.(false);
     };
-  }, [exhibit.id, totalChars, pauseAfterChars, reducedMotion, soundEnabled]);
+  }, [exhibit.id, totalChars, pauseAfterChars, reducedMotion]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

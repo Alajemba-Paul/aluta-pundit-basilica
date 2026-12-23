@@ -1,4 +1,4 @@
-import { FormEvent, useEffect, useState } from 'react';
+import { FormEvent, useEffect, useRef, useState } from 'react';
 import { Loader2, RotateCcw } from 'lucide-react';
 import {
   FALLBACK_PUZZLE_SCORES,
@@ -62,8 +62,11 @@ export function EvidencePuzzle({ open, onClose, onToast }: EvidencePuzzleProps) 
   const [dragIdx, setDragIdx] = useState<number | null>(null);
   const [startMs, setStartMs] = useState<number | null>(null);
   const [elapsedMs, setElapsedMs] = useState(0);
+  const [isSolved, setIsSolved] = useState(false);
   const [solvedMs, setSolvedMs] = useState<number | null>(null);
   const [gaveUp, setGaveUp] = useState(false);
+  const [wrongTiles, setWrongTiles] = useState<Set<number>>(new Set());
+  const [verifyMsg, setVerifyMsg] = useState<string | null>(null);
 
   const [scores, setScores] = useState<PuzzleScore[]>([]);
   const [usingLocal, setUsingLocal] = useState(false);
@@ -72,15 +75,55 @@ export function EvidencePuzzle({ open, onClose, onToast }: EvidencePuzzleProps) 
   const [submitted, setSubmitted] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
+  const startMsRef = useRef<number | null>(null);
+  const pulseTimerRef = useRef<number | null>(null);
+  const timerRef = useRef<number | null>(null);
+
+  const stopTimer = () => {
+    if (timerRef.current !== null) {
+      window.clearInterval(timerRef.current);
+      timerRef.current = null;
+    }
+  };
+
+  const clearWrongPulse = () => {
+    if (pulseTimerRef.current !== null) {
+      window.clearTimeout(pulseTimerRef.current);
+      pulseTimerRef.current = null;
+    }
+  };
+
+  const markSolved = () => {
+    stopTimer();
+    clearWrongPulse();
+    setWrongTiles(new Set());
+    setVerifyMsg(null);
+    const finalMs =
+      startMsRef.current !== null
+        ? Math.max(100, Math.round(performance.now() - startMsRef.current))
+        : Math.max(100, Math.round(elapsedMs));
+    setElapsedMs(finalMs);
+    setSolvedMs(finalMs);
+    setIsSolved(true);
+    setSelectedIdx(null);
+    setDragIdx(null);
+  };
+
   useEffect(() => {
     if (!open) return;
+    stopTimer();
+    clearWrongPulse();
+    startMsRef.current = null;
     setTiles(createShuffledTiles());
     setSelectedIdx(null);
     setDragIdx(null);
     setStartMs(null);
     setElapsedMs(0);
+    setIsSolved(false);
     setSolvedMs(null);
     setGaveUp(false);
+    setWrongTiles(new Set());
+    setVerifyMsg(null);
     setSubmitted(false);
     setErrorMsg(null);
     setName('');
@@ -104,16 +147,34 @@ export function EvidencePuzzle({ open, onClose, onToast }: EvidencePuzzleProps) 
 
     return () => {
       active = false;
+      stopTimer();
+      clearWrongPulse();
     };
   }, [open]);
 
+  // Dedicated useEffect solve detection whenever tiles change
   useEffect(() => {
-    if (!open || startMs === null || solvedMs !== null || gaveUp) return;
-    const timer = window.setInterval(() => {
-      setElapsedMs(performance.now() - startMs);
+    if (!open || isSolved || gaveUp || startMs === null) return;
+    const solved = tiles.every((tile, index) => tile === index);
+    if (solved) {
+      markSolved();
+    }
+  }, [tiles, open, isSolved, gaveUp, startMs]);
+
+  // Live timer while active
+  useEffect(() => {
+    if (!open || startMs === null || isSolved || gaveUp) {
+      stopTimer();
+      return;
+    }
+    stopTimer();
+    timerRef.current = window.setInterval(() => {
+      if (startMsRef.current !== null) {
+        setElapsedMs(performance.now() - startMsRef.current);
+      }
     }, 100);
-    return () => window.clearInterval(timer);
-  }, [open, startMs, solvedMs, gaveUp]);
+    return () => stopTimer();
+  }, [open, startMs, isSolved, gaveUp]);
 
   useEffect(() => {
     if (!open) return;
@@ -126,50 +187,88 @@ export function EvidencePuzzle({ open, onClose, onToast }: EvidencePuzzleProps) 
 
   if (!open) return null;
 
-  const isComplete = solvedMs !== null;
-  const isRevealed = isComplete || gaveUp;
+  const isRevealed = isSolved || gaveUp;
+
+  const ensureStarted = () => {
+    if (startMsRef.current === null) {
+      const now = performance.now();
+      startMsRef.current = now;
+      setStartMs(now);
+    }
+  };
 
   const handleReset = () => {
+    stopTimer();
+    clearWrongPulse();
+    startMsRef.current = null;
     setTiles(createShuffledTiles());
     setSelectedIdx(null);
     setDragIdx(null);
     setStartMs(null);
     setElapsedMs(0);
+    setIsSolved(false);
     setSolvedMs(null);
     setGaveUp(false);
+    setWrongTiles(new Set());
+    setVerifyMsg(null);
     setSubmitted(false);
     setErrorMsg(null);
   };
 
   const handleGiveUp = () => {
     if (isRevealed) return;
+    stopTimer();
+    clearWrongPulse();
     setTiles(Array.from({ length: TOTAL }, (_, i) => i));
     setSelectedIdx(null);
     setDragIdx(null);
+    setWrongTiles(new Set());
+    setVerifyMsg(null);
     setGaveUp(true);
+  };
+
+  const handleVerify = () => {
+    if (isRevealed) return;
+    const misplaced: number[] = [];
+    tiles.forEach((tile, index) => {
+      if (tile !== index) misplaced.push(index);
+    });
+
+    if (misplaced.length === 0) {
+      markSolved();
+      return;
+    }
+
+    clearWrongPulse();
+    setWrongTiles(new Set(misplaced));
+    setVerifyMsg(
+      misplaced.length === 1
+        ? '1 tile out of place'
+        : `${misplaced.length} tiles out of place`,
+    );
+
+    pulseTimerRef.current = window.setTimeout(() => {
+      setWrongTiles(new Set());
+      pulseTimerRef.current = null;
+    }, 600);
   };
 
   const swapTiles = (a: number, b: number) => {
     if (isRevealed || a === b) return;
-    const t0 = startMs ?? performance.now();
-    if (startMs === null) setStartMs(t0);
-
+    ensureStarted();
+    setVerifyMsg(null);
+    setWrongTiles(new Set());
     setTiles((prev) => {
       const next = [...prev];
       [next[a], next[b]] = [next[b], next[a]];
-      if (next.every((tile, idx) => tile === idx)) {
-        const finalMs = Math.max(100, Math.round(performance.now() - t0));
-        setElapsedMs(finalMs);
-        setSolvedMs(finalMs);
-      }
       return next;
     });
   };
 
   const handleTileClick = (idx: number) => {
     if (isRevealed) return;
+    ensureStarted();
     if (selectedIdx === null) {
-      if (startMs === null) setStartMs(performance.now());
       setSelectedIdx(idx);
       return;
     }
@@ -271,8 +370,13 @@ export function EvidencePuzzle({ open, onClose, onToast }: EvidencePuzzleProps) 
             <span className="tabular-nums text-[#86EFAC]">
               TIME: {formatTime(solvedMs ?? elapsedMs)}
             </span>
-            <span className="text-[10px] text-[#22C55E]/75">
-              {isComplete ? 'SOLVED' : gaveUp ? 'REVEALED' : 'ACTIVE'}
+            <span
+              className={[
+                'text-[10px]',
+                isSolved ? 'font-semibold text-[#4ADE80]' : 'text-[#22C55E]/75',
+              ].join(' ')}
+            >
+              {isSolved ? 'SOLVED' : gaveUp ? 'REVEALED' : 'ACTIVE'}
             </span>
           </div>
 
@@ -283,24 +387,25 @@ export function EvidencePuzzle({ open, onClose, onToast }: EvidencePuzzleProps) 
           {/* 4×4 Portrait Grid */}
           <div
             className={[
-              'mx-auto grid aspect-square w-full max-w-[320px] grid-cols-4 gap-1 rounded-[2px] border bg-[#030503] p-1',
-              isComplete
+              'mx-auto grid aspect-square w-full max-w-[320px] grid-cols-4 gap-1 rounded-[2px] border bg-[#030503] p-1 transition-[border-color,box-shadow] duration-200',
+              isSolved
                 ? 'border-[#4ADE80] shadow-[0_0_26px_rgba(74,222,128,0.45)] animate-pulse'
                 : 'border-[rgba(74,222,128,0.3)]',
             ].join(' ')}
-            style={isComplete ? { animationIterationCount: 2 } : undefined}
+            style={isSolved ? { animationIterationCount: 2 } : undefined}
           >
             {tiles.map((pieceId, idx) => {
               const targetRow = Math.floor(pieceId / GRID);
               const targetCol = pieceId % GRID;
               const isSelected = selectedIdx === idx;
+              const isWrong = wrongTiles.has(idx);
               return (
                 <button
                   key={`${idx}-${pieceId}`}
                   type="button"
                   draggable={!isRevealed}
                   onDragStart={() => {
-                    if (startMs === null) setStartMs(performance.now());
+                    ensureStarted();
                     setDragIdx(idx);
                   }}
                   onDragOver={(e) => e.preventDefault()}
@@ -314,12 +419,14 @@ export function EvidencePuzzle({ open, onClose, onToast }: EvidencePuzzleProps) 
                   onClick={() => handleTileClick(idx)}
                   aria-label={`Tile ${idx + 1}`}
                   className={[
-                    'relative h-full w-full overflow-hidden rounded-[1px] transition-[transform,opacity] duration-150',
-                    isSelected
-                      ? 'ring-2 ring-[#4ADE80] brightness-110'
-                      : isRevealed
-                        ? 'border border-transparent'
-                        : 'border border-[rgba(74,222,128,0.18)]',
+                    'relative h-full w-full overflow-hidden rounded-[1px] transition-[transform,opacity,border-color,box-shadow] duration-150',
+                    isWrong
+                      ? 'border-2 border-[#B91C1C] shadow-[inset_0_0_0_1px_rgba(185,28,28,0.7),0_0_10px_rgba(185,28,28,0.6)] animate-pulse'
+                      : isSelected
+                        ? 'ring-2 ring-[#4ADE80] brightness-110'
+                        : isRevealed
+                          ? 'border border-transparent'
+                          : 'border border-[rgba(74,222,128,0.18)]',
                   ].join(' ')}
                   style={{
                     backgroundImage: `url("${IDENTITY.portrait}")`,
@@ -332,8 +439,27 @@ export function EvidencePuzzle({ open, onClose, onToast }: EvidencePuzzleProps) 
             })}
           </div>
 
-          {/* Compact [ RESET ] and [ GIVE UP ] controls */}
-          <div className="flex items-center justify-center gap-2">
+          {/* Verify feedback count */}
+          {verifyMsg && (
+            <p
+              role="status"
+              className="text-center text-[11px] font-medium text-[#FCA5A5]"
+            >
+              {verifyMsg}
+            </p>
+          )}
+
+          {/* Compact [ VERIFY ], [ RESET ], and [ GIVE UP ] controls */}
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            {!isRevealed && (
+              <button
+                type="button"
+                onClick={handleVerify}
+                className="ctrl-press rounded-[2px] border border-[rgba(74,222,128,0.55)] bg-[rgba(74,222,128,0.08)] px-2.5 py-1 text-[10px] font-semibold text-[#4ADE80]"
+              >
+                [ VERIFY ]
+              </button>
+            )}
             <button
               type="button"
               onClick={handleReset}
@@ -354,7 +480,7 @@ export function EvidencePuzzle({ open, onClose, onToast }: EvidencePuzzleProps) 
           </div>
 
           {/* Completion Log Solve Time Form */}
-          {isComplete && (
+          {isSolved && solvedMs !== null && (
             <div className="space-y-2 rounded-[2px] border border-[rgba(74,222,128,0.45)] bg-[#071209] p-3">
               <p className="text-[11px] font-semibold text-[#4ADE80]">
                 &gt; Log Solve Time — {formatTime(solvedMs)}

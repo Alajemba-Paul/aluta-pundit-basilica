@@ -18,9 +18,11 @@ import { PullChain } from './components/PullChain';
 import { Toast } from './components/Toast';
 import { usePrefersReducedMotion } from './hooks/usePreferences';
 import {
-  playLightSwitch,
-  playPaperRustle,
-  setAmbientRoomTone,
+  getAudioTrackLabel,
+  nextAudioTrack,
+  setAudioState,
+  stopAudio,
+  type AudioTrack,
 } from './utils/soundEffects';
 
 const STORYBOARD_MENU: { id: ExhibitCategory; label: string }[] = [
@@ -35,7 +37,7 @@ export default function App() {
 
   const [lit, setLit] = useState(() => reducedMotion);
   const [userToggledLight, setUserToggledLight] = useState(false);
-  const [soundEnabled, setSoundEnabled] = useState(false);
+  const [audioTrack, setAudioTrack] = useState<AudioTrack>('off');
   const [isTyping, setIsTyping] = useState(false);
 
   const [viewMode, setViewMode] = useState<'board' | 'dossier'>('board');
@@ -65,11 +67,11 @@ export default function App() {
     return EXHIBITS.filter((e) => e.wing === storyboard.category);
   }, [storyboard]);
 
-  // Ambient room tone ducks automatically during storyboard or terminal typing
+  // Smooth HTML5 <audio> volume ducking (0.28 idle -> 0.10 during typewriter/storyboard)
   useEffect(() => {
     const ducked = isTyping || storyboard !== null || bioOpen;
-    setAmbientRoomTone(soundEnabled && lit, ducked);
-  }, [soundEnabled, lit, isTyping, storyboard, bioOpen]);
+    setAudioState(audioTrack, ducked);
+  }, [audioTrack, isTyping, storyboard, bioOpen]);
 
   const showToast = useCallback((message: string) => {
     setToastMessage(message);
@@ -82,11 +84,9 @@ export default function App() {
 
   const toggleLight = useCallback(() => {
     setUserToggledLight(true);
-    playLightSwitch(soundEnabled);
     setLit((prev) => !prev);
-  }, [soundEnabled]);
+  }, []);
 
-  // Fallback auto-ignite after 3.5s ONLY if user hasn't interacted with the pull-chain yet
   useEffect(() => {
     if (lit || userToggledLight || reducedMotion) return;
     const timer = window.setTimeout(() => {
@@ -98,7 +98,7 @@ export default function App() {
   useEffect(() => {
     return () => {
       if (toastTimerRef.current !== null) window.clearTimeout(toastTimerRef.current);
-      setAmbientRoomTone(false, false);
+      stopAudio();
     };
   }, []);
 
@@ -120,18 +120,14 @@ export default function App() {
     };
   }, [menuOpen]);
 
-  const openExhibit = useCallback(
-    (exhibit: Exhibit, keepStoryboard = false) => {
-      playPaperRustle(soundEnabled);
-      setContactOpen(false);
-      setBioOpen(false);
-      setPuzzleOpen(false);
-      setSelectedExhibit(exhibit);
-      if (!keepStoryboard) setStoryboard(null);
-      setFocusRequest((prev) => ({ target: exhibit.id, nonce: prev.nonce + 1 }));
-    },
-    [soundEnabled],
-  );
+  const openExhibit = useCallback((exhibit: Exhibit, keepStoryboard = false) => {
+    setContactOpen(false);
+    setBioOpen(false);
+    setPuzzleOpen(false);
+    setSelectedExhibit(exhibit);
+    if (!keepStoryboard) setStoryboard(null);
+    setFocusRequest((prev) => ({ target: exhibit.id, nonce: prev.nonce + 1 }));
+  }, []);
 
   const dismissSpotlight = useCallback(() => {
     setSelectedExhibit(null);
@@ -163,13 +159,11 @@ export default function App() {
     openExhibit(storyboardItems[nextIdx], true);
   };
 
-  const handleToggleSound = () => {
-    setSoundEnabled((prev) => {
-      const next = !prev;
-      if (next) playLightSwitch(true);
-      return next;
-    });
+  const cycleAudioTrack = () => {
+    setAudioTrack((prev) => nextAudioTrack(prev));
   };
+
+  const trackLabel = getAudioTrackLabel(audioTrack);
 
   return (
     <MotionConfig reducedMotion="user">
@@ -192,7 +186,6 @@ export default function App() {
                 setStoryboard(null);
                 setBioOpen(false);
                 setContactOpen(false);
-                playPaperRustle(soundEnabled);
                 setPuzzleOpen(true);
               }}
               onDismissSpotlight={dismissSpotlight}
@@ -200,10 +193,7 @@ export default function App() {
             />
           ) : (
             <ListView
-              onSelectExhibit={(ex) => {
-                playPaperRustle(soundEnabled);
-                setSelectedExhibit(ex);
-              }}
+              onSelectExhibit={(ex) => setSelectedExhibit(ex)}
               onToast={showToast}
             />
           )}
@@ -241,7 +231,6 @@ export default function App() {
                         setStoryboard(null);
                         setContactOpen(false);
                         setPuzzleOpen(false);
-                        playPaperRustle(soundEnabled);
                         setBioOpen(true);
                       }}
                       className="menu-item-hover flex w-full items-center justify-between px-3 py-2 text-left text-[#4ADE80]"
@@ -321,7 +310,6 @@ export default function App() {
                         setStoryboard(null);
                         setBioOpen(false);
                         setContactOpen(false);
-                        playPaperRustle(soundEnabled);
                         setPuzzleOpen(true);
                       }}
                       className="menu-item-hover flex w-full items-center justify-between px-3 py-2 text-left text-[#4ADE80]"
@@ -361,21 +349,18 @@ export default function App() {
               </span>
               <button
                 type="button"
-                onClick={handleToggleSound}
-                aria-label={soundEnabled ? 'Mute sound' : 'Turn sound on'}
+                onClick={cycleAudioTrack}
+                aria-label={`Audio track: ${trackLabel}. Tap to switch track.`}
                 className="ctrl-press inline-flex items-center gap-1.5 rounded-[2px] border border-[rgba(244,239,230,0.18)] bg-[#0A0908]/95 px-2.5 py-1.5 font-mono text-[10px] text-[#C5BAA8]"
               >
-                {soundEnabled ? (
-                  <>
-                    <Volume2 className="h-3.5 w-3.5 text-[#4ADE80]" strokeWidth={1.75} />
-                    <span className="hidden sm:inline">Sound On</span>
-                  </>
+                {audioTrack === 'off' ? (
+                  <VolumeX className="h-3.5 w-3.5 shrink-0 text-[#8A8073]" strokeWidth={1.75} />
                 ) : (
-                  <>
-                    <VolumeX className="h-3.5 w-3.5 text-[#8A8073]" strokeWidth={1.75} />
-                    <span className="hidden sm:inline">Sound Off</span>
-                  </>
+                  <Volume2 className="h-3.5 w-3.5 shrink-0 text-[#4ADE80]" strokeWidth={1.75} />
                 )}
+                <span className={audioTrack === 'off' ? 'text-[#C5BAA8]' : 'text-[#4ADE80]'}>
+                  [ {trackLabel} ]
+                </span>
               </button>
             </div>
           </header>
@@ -383,7 +368,6 @@ export default function App() {
           {selectedExhibit && (
             <AsciiTerminal
               exhibit={selectedExhibit}
-              soundEnabled={soundEnabled}
               storyboardActive={storyboard !== null}
               onTypingChange={setIsTyping}
               onClose={dismissSpotlight}
@@ -424,7 +408,6 @@ export default function App() {
 
           <BioTerminal
             open={bioOpen}
-            soundEnabled={soundEnabled}
             onTypingChange={setIsTyping}
             onClose={() => setBioOpen(false)}
           />

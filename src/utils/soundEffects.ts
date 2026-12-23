@@ -1,280 +1,153 @@
-/// Strictly opt-in Web Audio API + HTMLAudio room-tone manager for the Case Board.
-/// Never initializes AudioContext until the user explicitly toggles sound ON.
-/// Automatically suspends audio when the tab is hidden, blurred, or unloaded.
+/// 3-track HTML5 <audio loop preload="none"> ambient switcher.
+/// Zero raw Web Audio oscillators or harsh noise synthesis.
+/// Gracefully handles missing .mp3 files without throwing console errors.
+/// Pauses immediately on visibilitychange (hidden), blur, and pagehide.
 
-let audioCtx: AudioContext | null = null;
-let noiseBuffer: AudioBuffer | null = null;
+export type AudioTrack = 'off' | 'cinematic' | 'lofi' | 'afrophonk';
 
-// Ambient room tone (prefers /audio/room-tone.mp3; falls back to soft low-passed noise bed)
-let mp3Audio: HTMLAudioElement | null = null;
-let mp3Checked = false;
-let mp3Available = false;
+export const AUDIO_TRACKS: {
+  id: AudioTrack;
+  label: string;
+  src?: string;
+}[] = [
+  { id: 'off', label: 'OFF' },
+  { id: 'cinematic', label: 'CINEMATIC', src: '/audio/cinematic.mp3' },
+  { id: 'lofi', label: 'LO-FI', src: '/audio/lofi.mp3' },
+  { id: 'afrophonk', label: 'AFROPHONK', src: '/audio/afrophonk.mp3' },
+];
 
-let ambientGain: GainNode | null = null;
-let ambientSource: AudioBufferSourceNode | null = null;
-let isSoundEnabled = false;
-let isDucked = false;
+export function nextAudioTrack(current: AudioTrack): AudioTrack {
+  const idx = AUDIO_TRACKS.findIndex((t) => t.id === current);
+  return AUDIO_TRACKS[(idx + 1) % AUDIO_TRACKS.length].id;
+}
+
+export function getAudioTrackLabel(track: AudioTrack): string {
+  return AUDIO_TRACKS.find((t) => t.id === track)?.label ?? 'OFF';
+}
+
+const IDLE_VOLUME = 0.28;
+const DUCK_VOLUME = 0.1;
+
+let activeTrack: AudioTrack = 'off';
+let duckedState = false;
+let audioEl: HTMLAudioElement | null = null;
+let loadedSrc = '';
+let missingSrcs = new Set<string>();
+let fadeTimer: number | null = null;
 let listenersBound = false;
 
-const MP3_IDLE_VOL = 0.16;
-const MP3_DUCK_VOL = 0.05;
-const NOISE_IDLE_GAIN = 0.028;
-const NOISE_DUCK_GAIN = 0.009;
-
-function getContext(): AudioContext | null {
-  if (typeof window === 'undefined') return null;
-  const Ctor =
-    window.AudioContext ||
-    (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-  if (!Ctor) return null;
-  if (!audioCtx) {
-    audioCtx = new Ctor();
-  }
-  return audioCtx;
-}
-
-function getNoiseBuffer(ctx: AudioContext): AudioBuffer {
-  if (noiseBuffer && noiseBuffer.sampleRate === ctx.sampleRate) {
-    return noiseBuffer;
-  }
-  const len = ctx.sampleRate * 3;
-  const buf = ctx.createBuffer(1, len, ctx.sampleRate);
-  const data = buf.getChannelData(0);
-  // Pink-ish / brown-ish smoothed noise for warm rain / room tone bed
-  let last = 0;
-  for (let i = 0; i < len; i++) {
-    const white = Math.random() * 2 - 1;
-    last = (last + 0.02 * white) / 1.02;
-    data[i] = last * 3.2;
-  }
-  noiseBuffer = buf;
-  return buf;
-}
-
-function getShortBurstBuffer(ctx: AudioContext): AudioBuffer {
-  const len = Math.floor(ctx.sampleRate * 0.18);
-  const buf = ctx.createBuffer(1, len, ctx.sampleRate);
-  const data = buf.getChannelData(0);
-  for (let i = 0; i < len; i++) {
-    data[i] = Math.random() * 2 - 1;
-  }
-  return buf;
-}
-
-function pauseAllAudio(): void {
-  if (mp3Audio && !mp3Audio.paused) {
-    mp3Audio.pause();
-  }
-  if (ambientGain && audioCtx) {
-    const now = audioCtx.currentTime;
-    ambientGain.gain.cancelScheduledValues(now);
-    ambientGain.gain.setTargetAtTime(0.0001, now, 0.06);
-  }
-  if (audioCtx && audioCtx.state === 'running') {
-    void audioCtx.suspend().catch(() => {});
+function stopFade() {
+  if (fadeTimer !== null) {
+    window.clearInterval(fadeTimer);
+    fadeTimer = null;
   }
 }
 
-function resumeIfAllowed(): void {
-  if (!isSoundEnabled) return;
+function fadeVolumeTo(target: number) {
+  if (!audioEl) return;
+  stopFade();
+  const el = audioEl;
+  const clampedTarget = Math.max(0, Math.min(1, target));
+  fadeTimer = window.setInterval(() => {
+    const diff = clampedTarget - el.volume;
+    if (Math.abs(diff) <= 0.015) {
+      el.volume = clampedTarget;
+      stopFade();
+      return;
+    }
+    el.volume = Math.max(0, Math.min(1, el.volume + diff * 0.28));
+  }, 45);
+}
+
+function pauseElement() {
+  stopFade();
+  if (audioEl && !audioEl.paused) {
+    audioEl.pause();
+  }
+}
+
+function resumeIfAllowed() {
+  if (activeTrack === 'off') return;
   if (typeof document !== 'undefined' && document.hidden) return;
-  applyAmbientState();
+  const meta = AUDIO_TRACKS.find((t) => t.id === activeTrack);
+  if (!meta?.src || missingSrcs.has(meta.src)) return;
+  if (!audioEl) return;
+  const target = duckedState ? DUCK_VOLUME : IDLE_VOLUME;
+  audioEl.volume = target;
+  void audioEl.play().catch(() => {
+    // Browser autoplay policies or missing audio file — stay silent cleanly.
+  });
 }
 
-function bindLifecycleListeners(): void {
+function bindLifecycleListeners() {
   if (listenersBound || typeof window === 'undefined') return;
   listenersBound = true;
 
   const onVisibility = () => {
     if (document.hidden) {
-      pauseAllAudio();
+      pauseElement();
     } else {
       resumeIfAllowed();
     }
   };
 
   document.addEventListener('visibilitychange', onVisibility);
-  window.addEventListener('blur', pauseAllAudio);
-  window.addEventListener('pagehide', pauseAllAudio);
+  window.addEventListener('blur', pauseElement);
+  window.addEventListener('pagehide', pauseElement);
   window.addEventListener('focus', resumeIfAllowed);
 }
 
-function ensureNoiseBed(ctx: AudioContext): void {
-  if (ambientSource && ambientGain) return;
-
-  const src = ctx.createBufferSource();
-  src.buffer = getNoiseBuffer(ctx);
-  src.loop = true;
-
-  // Heavy low-pass + gentle high-pass => soft distant rain / warm noir room air (zero harsh hum)
-  const lowpass = ctx.createBiquadFilter();
-  lowpass.type = 'lowpass';
-  lowpass.frequency.setValueAtTime(340, ctx.currentTime);
-  lowpass.Q.setValueAtTime(0.6, ctx.currentTime);
-
-  const highpass = ctx.createBiquadFilter();
-  highpass.type = 'highpass';
-  highpass.frequency.setValueAtTime(75, ctx.currentTime);
-
-  const gain = ctx.createGain();
-  gain.gain.setValueAtTime(0.0001, ctx.currentTime);
-
-  src.connect(highpass);
-  highpass.connect(lowpass);
-  lowpass.connect(gain);
-  gain.connect(ctx.destination);
-  src.start();
-
-  ambientSource = src;
-  ambientGain = gain;
-}
-
-function checkMp3AndStart(): void {
-  if (mp3Checked) return;
-  mp3Checked = true;
+export function setAudioState(track: AudioTrack, ducked: boolean): void {
+  bindLifecycleListeners();
+  activeTrack = track;
+  duckedState = ducked;
 
   if (typeof window === 'undefined') return;
-  fetch('/audio/room-tone.mp3', { method: 'HEAD' })
-    .then((res) => {
-      if (res.ok && res.headers.get('content-type')?.includes('audio')) {
-        mp3Available = true;
-        const el = new Audio('/audio/room-tone.mp3');
-        el.loop = true;
-        el.preload = 'auto';
-        el.volume = isDucked ? MP3_DUCK_VOL : MP3_IDLE_VOL;
-        mp3Audio = el;
-        if (isSoundEnabled && !document.hidden) {
-          void el.play().catch(() => {
-            mp3Available = false;
-            applyAmbientState();
-          });
-        }
-      } else {
-        mp3Available = false;
-        applyAmbientState();
+
+  if (track === 'off' || (typeof document !== 'undefined' && document.hidden)) {
+    pauseElement();
+    return;
+  }
+
+  const meta = AUDIO_TRACKS.find((t) => t.id === track);
+  if (!meta?.src || missingSrcs.has(meta.src)) {
+    pauseElement();
+    return;
+  }
+
+  if (!audioEl) {
+    audioEl = new Audio();
+    audioEl.loop = true;
+    audioEl.preload = 'none';
+    audioEl.addEventListener('error', () => {
+      if (loadedSrc) {
+        missingSrcs.add(loadedSrc);
       }
-    })
-    .catch(() => {
-      mp3Available = false;
-      applyAmbientState();
+      pauseElement();
     });
-}
+  }
 
-function applyAmbientState(): void {
-  if (!isSoundEnabled || (typeof document !== 'undefined' && document.hidden)) {
-    pauseAllAudio();
+  const targetVol = ducked ? DUCK_VOLUME : IDLE_VOLUME;
+
+  if (loadedSrc !== meta.src) {
+    loadedSrc = meta.src;
+    audioEl.src = meta.src;
+    audioEl.volume = targetVol;
+    void audioEl.play().catch(() => {
+      // Missing file or blocked play — stay silent without harsh fallback noise.
+    });
     return;
   }
 
-  if (!mp3Checked) {
-    checkMp3AndStart();
-  }
-
-  if (mp3Available && mp3Audio) {
-    // Mute synthesized bed when real MP3 is active
-    if (ambientGain && audioCtx) {
-      ambientGain.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.15);
-    }
-    mp3Audio.volume = isDucked ? MP3_DUCK_VOL : MP3_IDLE_VOL;
-    if (mp3Audio.paused) {
-      void mp3Audio.play().catch(() => {});
-    }
-    return;
-  }
-
-  const ctx = getContext();
-  if (!ctx) return;
-  if (ctx.state === 'suspended') {
-    void ctx.resume().catch(() => {});
-  }
-  ensureNoiseBed(ctx);
-  if (ambientGain) {
-    const now = ctx.currentTime;
-    const target = isDucked ? NOISE_DUCK_GAIN : NOISE_IDLE_GAIN;
-    ambientGain.gain.cancelScheduledValues(now);
-    ambientGain.gain.setTargetAtTime(target, now, 0.28);
+  if (audioEl.paused) {
+    audioEl.volume = targetVol;
+    void audioEl.play().catch(() => {});
+  } else {
+    fadeVolumeTo(targetVol);
   }
 }
 
-export function setAmbientRoomTone(enabled: boolean, ducked: boolean): void {
-  bindLifecycleListeners();
-  isSoundEnabled = enabled;
-  isDucked = ducked;
-  applyAmbientState();
-}
-
-export function playLightSwitch(enabled: boolean): void {
-  if (!enabled) return;
-  const ctx = getContext();
-  if (!ctx) return;
-  if (ctx.state === 'suspended') void ctx.resume().catch(() => {});
-
-  const now = ctx.currentTime;
-  const osc = ctx.createOscillator();
-  const gain = ctx.createGain();
-  osc.type = 'square';
-  osc.frequency.setValueAtTime(1400, now);
-  osc.frequency.exponentialRampToValueAtTime(220, now + 0.025);
-
-  gain.gain.setValueAtTime(0.075, now);
-  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.032);
-
-  osc.connect(gain);
-  gain.connect(ctx.destination);
-  osc.start(now);
-  osc.stop(now + 0.036);
-}
-
-export function playPaperRustle(enabled: boolean): void {
-  if (!enabled) return;
-  const ctx = getContext();
-  if (!ctx) return;
-  if (ctx.state === 'suspended') void ctx.resume().catch(() => {});
-
-  const now = ctx.currentTime;
-  const src = ctx.createBufferSource();
-  src.buffer = getShortBurstBuffer(ctx);
-
-  const filter = ctx.createBiquadFilter();
-  filter.type = 'bandpass';
-  filter.frequency.setValueAtTime(1350, now);
-  filter.Q.setValueAtTime(1.8, now);
-
-  const gain = ctx.createGain();
-  gain.gain.setValueAtTime(0.001, now);
-  gain.gain.linearRampToValueAtTime(0.04, now + 0.02);
-  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
-
-  src.connect(filter);
-  filter.connect(gain);
-  gain.connect(ctx.destination);
-  src.start(now);
-  src.stop(now + 0.14);
-}
-
-let lastTick = 0;
-
-export function playKeyTick(enabled: boolean): void {
-  if (!enabled) return;
-  const nowMs = performance.now();
-  if (nowMs - lastTick < 42) return;
-  lastTick = nowMs;
-
-  const ctx = getContext();
-  if (!ctx || ctx.state !== 'running') return;
-
-  const now = ctx.currentTime;
-  const osc = ctx.createOscillator();
-  const gain = ctx.createGain();
-  osc.type = 'triangle';
-  osc.frequency.setValueAtTime(680 + Math.random() * 140, now);
-  osc.frequency.exponentialRampToValueAtTime(180, now + 0.012);
-
-  gain.gain.setValueAtTime(0.014, now);
-  gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.015);
-
-  osc.connect(gain);
-  gain.connect(ctx.destination);
-  osc.start(now);
-  osc.stop(now + 0.018);
+export function stopAudio(): void {
+  activeTrack = 'off';
+  pauseElement();
 }

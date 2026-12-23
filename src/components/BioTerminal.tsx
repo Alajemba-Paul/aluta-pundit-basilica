@@ -2,11 +2,9 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { BIO_PARAGRAPHS } from '../data/museumData';
 import { usePrefersReducedMotion } from '../hooks/usePreferences';
-import { playKeyTick } from '../utils/soundEffects';
 
 interface BioTerminalProps {
   open: boolean;
-  soundEnabled: boolean;
   onTypingChange?: (typing: boolean) => void;
   onClose: () => void;
 }
@@ -22,7 +20,6 @@ const SWARM_CURSORS = [
 
 export function BioTerminal({
   open,
-  soundEnabled,
   onTypingChange,
   onClose,
 }: BioTerminalProps) {
@@ -71,7 +68,6 @@ export function BioTerminal({
       current = Math.min(totalChars, current + step);
       setTypedChars(current);
       if (current < totalChars) {
-        playKeyTick(soundEnabled);
         timeoutRef.current = window.setTimeout(tick, 22);
       } else {
         timeoutRef.current = null;
@@ -89,7 +85,7 @@ export function BioTerminal({
       }
       onTypingChange?.(false);
     };
-  }, [open, totalChars, reducedMotion, soundEnabled]);
+  }, [open, totalChars, reducedMotion]);
 
   useEffect(() => {
     if (!open) return;
