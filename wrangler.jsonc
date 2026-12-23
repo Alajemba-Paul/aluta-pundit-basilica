@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "aluta-pundit-basilica",
+  "name": "portfolio",
   "main": "worker/index.ts",
   "compatibility_date": "2026-12-01",
   "assets": {
