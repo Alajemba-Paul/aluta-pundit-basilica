@@ -1,6 +1,6 @@
-/// 3-track HTML5 <audio loop preload="none"> ambient switcher.
-/// Zero raw Web Audio oscillators or harsh noise synthesis.
-/// Gracefully handles missing .mp3 files without throwing console errors.
+/// 3-track HTML5 <audio loop preload="none"> ambient switcher
+/// + subtle, short tactile Web Audio SFX (key tick, paper rustle, pull-chain click).
+/// Zero continuous synthesized hum or harsh oscillator drones.
 /// Pauses immediately on visibilitychange (hidden), blur, and pagehide.
 
 export type AudioTrack = 'off' | 'cinematic' | 'lofi' | 'afrophonk';
@@ -32,9 +32,44 @@ let activeTrack: AudioTrack = 'off';
 let duckedState = false;
 let audioEl: HTMLAudioElement | null = null;
 let loadedSrc = '';
-let missingSrcs = new Set<string>();
+const missingSrcs = new Set<string>();
+const notifiedMissingSrcs = new Set<string>();
 let fadeTimer: number | null = null;
 let listenersBound = false;
+let missingTrackHandler: ((track: AudioTrack, src: string) => void) | null = null;
+
+// Tactile SFX context (strictly one-shot short clicks/ticks — NO continuous drone)
+let sfxCtx: AudioContext | null = null;
+let rustleBuf: AudioBuffer | null = null;
+let lastTickMs = 0;
+
+function getSfxContext(): AudioContext | null {
+  if (typeof window === 'undefined') return null;
+  if (typeof document !== 'undefined' && document.hidden) return null;
+  const Ctor =
+    window.AudioContext ||
+    (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  if (!Ctor) return null;
+  if (!sfxCtx) {
+    sfxCtx = new Ctor();
+  }
+  if (sfxCtx.state === 'suspended') {
+    void sfxCtx.resume().catch(() => {});
+  }
+  return sfxCtx;
+}
+
+function getRustleBuffer(ctx: AudioContext): AudioBuffer {
+  if (rustleBuf && rustleBuf.sampleRate === ctx.sampleRate) return rustleBuf;
+  const len = Math.floor(ctx.sampleRate * 0.14);
+  const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+  const data = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) {
+    data[i] = Math.random() * 2 - 1;
+  }
+  rustleBuf = buf;
+  return buf;
+}
 
 function stopFade() {
   if (fadeTimer !== null) {
@@ -59,10 +94,13 @@ function fadeVolumeTo(target: number) {
   }, 45);
 }
 
-function pauseElement() {
+function pauseAll() {
   stopFade();
   if (audioEl && !audioEl.paused) {
     audioEl.pause();
+  }
+  if (sfxCtx && sfxCtx.state === 'running') {
+    void sfxCtx.suspend().catch(() => {});
   }
 }
 
@@ -72,10 +110,9 @@ function resumeIfAllowed() {
   const meta = AUDIO_TRACKS.find((t) => t.id === activeTrack);
   if (!meta?.src || missingSrcs.has(meta.src)) return;
   if (!audioEl) return;
-  const target = duckedState ? DUCK_VOLUME : IDLE_VOLUME;
-  audioEl.volume = target;
+  audioEl.volume = duckedState ? DUCK_VOLUME : IDLE_VOLUME;
   void audioEl.play().catch(() => {
-    // Browser autoplay policies or missing audio file — stay silent cleanly.
+    // Missing file or autoplay policy — remain quiet.
   });
 }
 
@@ -85,33 +122,50 @@ function bindLifecycleListeners() {
 
   const onVisibility = () => {
     if (document.hidden) {
-      pauseElement();
+      pauseAll();
     } else {
       resumeIfAllowed();
     }
   };
 
   document.addEventListener('visibilitychange', onVisibility);
-  window.addEventListener('blur', pauseElement);
-  window.addEventListener('pagehide', pauseElement);
+  window.addEventListener('blur', pauseAll);
+  window.addEventListener('pagehide', pauseAll);
   window.addEventListener('focus', resumeIfAllowed);
 }
 
-export function setAudioState(track: AudioTrack, ducked: boolean): void {
+function notifyMissing(track: AudioTrack, src: string) {
+  if (!missingTrackHandler || notifiedMissingSrcs.has(src)) return;
+  notifiedMissingSrcs.add(src);
+  missingTrackHandler(track, src);
+}
+
+export function setAudioState(
+  track: AudioTrack,
+  ducked: boolean,
+  onMissingTrack?: (track: AudioTrack, src: string) => void,
+): void {
   bindLifecycleListeners();
   activeTrack = track;
   duckedState = ducked;
+  if (onMissingTrack) missingTrackHandler = onMissingTrack;
 
   if (typeof window === 'undefined') return;
 
   if (track === 'off' || (typeof document !== 'undefined' && document.hidden)) {
-    pauseElement();
+    pauseAll();
     return;
   }
 
   const meta = AUDIO_TRACKS.find((t) => t.id === track);
-  if (!meta?.src || missingSrcs.has(meta.src)) {
-    pauseElement();
+  if (!meta?.src) {
+    pauseAll();
+    return;
+  }
+
+  if (missingSrcs.has(meta.src)) {
+    if (audioEl && !audioEl.paused) audioEl.pause();
+    notifyMissing(track, meta.src);
     return;
   }
 
@@ -122,8 +176,10 @@ export function setAudioState(track: AudioTrack, ducked: boolean): void {
     audioEl.addEventListener('error', () => {
       if (loadedSrc) {
         missingSrcs.add(loadedSrc);
+        notifyMissing(activeTrack, loadedSrc);
       }
-      pauseElement();
+      stopFade();
+      if (audioEl && !audioEl.paused) audioEl.pause();
     });
   }
 
@@ -134,7 +190,7 @@ export function setAudioState(track: AudioTrack, ducked: boolean): void {
     audioEl.src = meta.src;
     audioEl.volume = targetVol;
     void audioEl.play().catch(() => {
-      // Missing file or blocked play — stay silent without harsh fallback noise.
+      // Missing file or blocked autoplay; keep tactile SFX working cleanly.
     });
     return;
   }
@@ -149,5 +205,80 @@ export function setAudioState(track: AudioTrack, ducked: boolean): void {
 
 export function stopAudio(): void {
   activeTrack = 'off';
-  pauseElement();
+  pauseAll();
+}
+
+/** Crisp short pull-chain click (only when sound track is not OFF). */
+export function playLightSwitch(enabled: boolean): void {
+  if (!enabled) return;
+  const ctx = getSfxContext();
+  if (!ctx) return;
+
+  const now = ctx.currentTime;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = 'triangle';
+  osc.frequency.setValueAtTime(1150, now);
+  osc.frequency.exponentialRampToValueAtTime(190, now + 0.022);
+
+  gain.gain.setValueAtTime(0.06, now);
+  gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.028);
+
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.start(now);
+  osc.stop(now + 0.032);
+}
+
+/** Gentle paper rustle when lifting a pinned dossier. */
+export function playPaperRustle(enabled: boolean): void {
+  if (!enabled) return;
+  const ctx = getSfxContext();
+  if (!ctx) return;
+
+  const now = ctx.currentTime;
+  const src = ctx.createBufferSource();
+  src.buffer = getRustleBuffer(ctx);
+
+  const filter = ctx.createBiquadFilter();
+  filter.type = 'bandpass';
+  filter.frequency.setValueAtTime(1400, now);
+  filter.Q.setValueAtTime(1.6, now);
+
+  const gain = ctx.createGain();
+  gain.gain.setValueAtTime(0.001, now);
+  gain.gain.linearRampToValueAtTime(0.035, now + 0.018);
+  gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.12);
+
+  src.connect(filter);
+  filter.connect(gain);
+  gain.connect(ctx.destination);
+  src.start(now);
+  src.stop(now + 0.13);
+}
+
+/** Soft, throttled mechanical typewriter tick during CRT reveal. */
+export function playKeyTick(enabled: boolean): void {
+  if (!enabled) return;
+  const nowMs = performance.now();
+  if (nowMs - lastTickMs < 46) return;
+  lastTickMs = nowMs;
+
+  const ctx = getSfxContext();
+  if (!ctx) return;
+
+  const now = ctx.currentTime;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = 'triangle';
+  osc.frequency.setValueAtTime(620 + Math.random() * 140, now);
+  osc.frequency.exponentialRampToValueAtTime(170, now + 0.014);
+
+  gain.gain.setValueAtTime(0.022, now);
+  gain.gain.exponentialRampToValueAtTime(0.0006, now + 0.018);
+
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.start(now);
+  osc.stop(now + 0.02);
 }

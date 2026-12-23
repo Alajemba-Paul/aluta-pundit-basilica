@@ -20,6 +20,8 @@ import { usePrefersReducedMotion } from './hooks/usePreferences';
 import {
   getAudioTrackLabel,
   nextAudioTrack,
+  playLightSwitch,
+  playPaperRustle,
   setAudioState,
   stopAudio,
   type AudioTrack,
@@ -67,11 +69,7 @@ export default function App() {
     return EXHIBITS.filter((e) => e.wing === storyboard.category);
   }, [storyboard]);
 
-  // Smooth HTML5 <audio> volume ducking (0.28 idle -> 0.10 during typewriter/storyboard)
-  useEffect(() => {
-    const ducked = isTyping || storyboard !== null || bioOpen;
-    setAudioState(audioTrack, ducked);
-  }, [audioTrack, isTyping, storyboard, bioOpen]);
+  const soundEnabled = audioTrack !== 'off';
 
   const showToast = useCallback((message: string) => {
     setToastMessage(message);
@@ -79,13 +77,22 @@ export default function App() {
     toastTimerRef.current = window.setTimeout(() => {
       setToastMessage(null);
       toastTimerRef.current = null;
-    }, 2200);
+    }, 2600);
   }, []);
+
+  // Smooth HTML5 <audio> volume ducking (0.28 idle -> 0.10 during typewriter/storyboard)
+  useEffect(() => {
+    const ducked = isTyping || storyboard !== null || bioOpen;
+    setAudioState(audioTrack, ducked, (_track, src) => {
+      showToast(`Upload ${src} to enable music — SFX active`);
+    });
+  }, [audioTrack, isTyping, storyboard, bioOpen, showToast]);
 
   const toggleLight = useCallback(() => {
     setUserToggledLight(true);
+    playLightSwitch(soundEnabled);
     setLit((prev) => !prev);
-  }, []);
+  }, [soundEnabled]);
 
   useEffect(() => {
     if (lit || userToggledLight || reducedMotion) return;
@@ -120,14 +127,18 @@ export default function App() {
     };
   }, [menuOpen]);
 
-  const openExhibit = useCallback((exhibit: Exhibit, keepStoryboard = false) => {
-    setContactOpen(false);
-    setBioOpen(false);
-    setPuzzleOpen(false);
-    setSelectedExhibit(exhibit);
-    if (!keepStoryboard) setStoryboard(null);
-    setFocusRequest((prev) => ({ target: exhibit.id, nonce: prev.nonce + 1 }));
-  }, []);
+  const openExhibit = useCallback(
+    (exhibit: Exhibit, keepStoryboard = false) => {
+      playPaperRustle(soundEnabled);
+      setContactOpen(false);
+      setBioOpen(false);
+      setPuzzleOpen(false);
+      setSelectedExhibit(exhibit);
+      if (!keepStoryboard) setStoryboard(null);
+      setFocusRequest((prev) => ({ target: exhibit.id, nonce: prev.nonce + 1 }));
+    },
+    [soundEnabled],
+  );
 
   const dismissSpotlight = useCallback(() => {
     setSelectedExhibit(null);
@@ -182,6 +193,7 @@ export default function App() {
               onSelectExhibit={(ex) => openExhibit(ex, false)}
               onToggleLight={toggleLight}
               onOpenPuzzle={() => {
+                playPaperRustle(soundEnabled);
                 setSelectedExhibit(null);
                 setStoryboard(null);
                 setBioOpen(false);
@@ -231,6 +243,7 @@ export default function App() {
                         setStoryboard(null);
                         setContactOpen(false);
                         setPuzzleOpen(false);
+                        playPaperRustle(soundEnabled);
                         setBioOpen(true);
                       }}
                       className="menu-item-hover flex w-full items-center justify-between px-3 py-2 text-left text-[#4ADE80]"
@@ -368,6 +381,7 @@ export default function App() {
           {selectedExhibit && (
             <AsciiTerminal
               exhibit={selectedExhibit}
+              soundEnabled={soundEnabled}
               storyboardActive={storyboard !== null}
               onTypingChange={setIsTyping}
               onClose={dismissSpotlight}
@@ -408,6 +422,7 @@ export default function App() {
 
           <BioTerminal
             open={bioOpen}
+            soundEnabled={soundEnabled}
             onTypingChange={setIsTyping}
             onClose={() => setBioOpen(false)}
           />
