@@ -11,13 +11,13 @@ export const ALLOWED_ORIGINS = new Set<string>([
 export const SECURITY_HEADERS: Record<string, string> = {
   'Content-Security-Policy': [
     "default-src 'self'",
-    "script-src 'self'",
+    "script-src 'self' https://static.cloudflareinsights.com",
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' https://fonts.gstatic.com data:",
     "img-src 'self' data: blob:",
     "media-src 'self'",
     // Allow gstatic only for the optional Draco decoder referenced by WireframeObject
-    "connect-src 'self' https://www.gstatic.com",
+    "connect-src 'self' https://www.gstatic.com https://cloudflareinsights.com",
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",
