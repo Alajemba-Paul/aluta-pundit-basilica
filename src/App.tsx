@@ -208,6 +208,14 @@ export default function App() {
                 setPuzzleOpen(false);
                 setContactOpen(true);
               }}
+              onOpenBio={() => {
+                playPaperRustle(soundEnabled);
+                setSelectedExhibit(null);
+                setStoryboard(null);
+                setContactOpen(false);
+                setPuzzleOpen(false);
+                setBioOpen(true);
+              }}
               onDismissSpotlight={dismissSpotlight}
               onToast={showToast}
             />

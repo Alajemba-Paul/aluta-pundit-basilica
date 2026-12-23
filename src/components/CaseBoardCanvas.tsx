@@ -32,6 +32,7 @@ interface CaseBoardCanvasProps {
   onToggleLight: () => void;
   onOpenPuzzle: () => void;
   onOpenContact: () => void;
+  onOpenBio: () => void;
   onDismissSpotlight: () => void;
   onToast: (message: string) => void;
 }
@@ -269,6 +270,7 @@ export function CaseBoardCanvas({
   onToggleLight,
   onOpenPuzzle,
   onOpenContact,
+  onOpenBio,
   onDismissSpotlight,
   onToast,
 }: CaseBoardCanvasProps) {
@@ -1018,6 +1020,49 @@ export function CaseBoardCanvas({
               <span className="redact-bar w-[44%]" />
               <span className="redact-ghost w-[34%]" />
             </span>
+          </span>
+        </button>
+
+        {/* ── STANDOUT PINNED NOTE: PERSON OF INTEREST (505, 626) ── */}
+        <button
+          type="button"
+          aria-label="Open Bio — Person of Interest"
+          onMouseEnter={() => setHoverId('bio-note')}
+          onMouseLeave={() => setHoverId((prev) => (prev === 'bio-note' ? null : prev))}
+          onClick={(e) => {
+            e.stopPropagation();
+            if (dragMovedRef.current > DRAG_THRESHOLD) return;
+            onOpenBio();
+          }}
+          style={{
+            left: '505px',
+            top: '626px',
+            width: '255px',
+            zIndex: hoverId === 'bio-note' ? 18 : 11,
+            transform:
+              hoverId === 'bio-note'
+                ? 'rotate(0deg) translateY(-4px) scale(1.02)'
+                : 'rotate(-1.2deg)',
+            opacity: isSpotlightMode ? 0.14 : 1,
+            transition:
+              'transform 200ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1)',
+          }}
+          className="paper-dossier paper-grain paper-lift absolute flex flex-col px-3.5 py-2.5 text-left focus:outline-none"
+        >
+          <span
+            aria-hidden="true"
+            className="pushpin pushpin-crimson absolute left-1/2 top-0.5 -translate-x-1/2 -translate-y-1/2"
+          />
+          <div className="flex items-center justify-between gap-2">
+            <span className="border border-[#B91C1C]/65 px-1.5 py-0.5 font-mono text-[8.5px] font-semibold tracking-[0.08em] text-[#B91C1C]">
+              PERSON OF INTEREST
+            </span>
+            <span className="font-mono text-[8.5px] font-medium tracking-[0.04em] text-[#5C4E3F]">
+              [ OPEN DOSSIER ]
+            </span>
+          </div>
+          <span className="mt-2 block font-display text-[14px] font-bold leading-[1.2] text-[#1B140E]">
+            So, who is Paul?
           </span>
         </button>
 
