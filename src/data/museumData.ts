@@ -169,8 +169,9 @@ export const EXHIBITS: Exhibit[] = [
       'Prediction market perps on Solana (devnet) — long/short real-world outcomes with USDC. Built with Rust & Anchor.',
     ],
     links: [{ label: 'Visit moxie.markets', url: 'https://moxie.markets' }],
-    wireframeSrc: '/media/moxie-mark.svg',
-    image: '/media/moxie-mark.svg',
+    wireframeSrc: '/media/moxie-markets-logo.jpg',
+    image: '/media/moxie-markets-logo.jpg',
+    imageCaption: 'Moxie Markets',
     pin: { x: 500, y: 90, w: 250, tilt: 1.5, paperKind: 'manila', pinColor: 'crimson' },
   },
   {
@@ -316,6 +317,8 @@ export const EXHIBITS: Exhibit[] = [
       'Hosted blockchain education meetups in partnership with Solana Allstars and Avalanche.',
       'Used prior experience as Injective Nigeria Regional Community Manager and Ambassador to help students prepare for hackathons; spoke at South East Blockchain & Games Week (Sept 2026).',
     ],
+    image: '/media/futo-blockchain-club-logo.png',
+    imageCaption: 'FUTO Blockchain Club',
     pin: { x: 1100, y: 780, w: 255, tilt: 1.4, paperKind: 'memo', pinColor: 'crimson' },
   },
   {

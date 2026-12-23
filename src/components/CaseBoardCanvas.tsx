@@ -213,13 +213,13 @@ function EvidencePolaroidThumb({ src, alt }: { src?: string; alt: string }) {
     );
   }
   return (
-    <div className="h-[64px] w-full overflow-hidden bg-[#1D1A16]">
+    <div className="flex h-[64px] w-full items-center justify-center overflow-hidden bg-[#1D1A16]">
       <img
         src={src}
         alt={alt}
         loading="eager"
         onError={() => setFailed(true)}
-        className="h-full w-full object-cover object-top grayscale contrast-[1.06] transition-[filter] duration-300 group-hover:grayscale-0"
+        className="h-full w-full object-contain grayscale contrast-[1.06] transition-[filter] duration-300 group-hover:grayscale-0"
       />
     </div>
   );

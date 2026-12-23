@@ -196,13 +196,15 @@ function TerminalImage({
       onClick={onClick}
       className="block w-full overflow-hidden rounded-[2px] border border-[rgba(74,222,128,0.28)] bg-[#0A100A] text-left"
     >
-      <img
-        src={src}
-        alt={alt}
-        loading="eager"
-        onError={() => setFailed(true)}
-        className="h-36 w-full object-cover object-top"
-      />
+      <div className="flex w-full items-center justify-center bg-[#030503]">
+        <img
+          src={src}
+          alt={alt}
+          loading="eager"
+          onError={() => setFailed(true)}
+          className="max-h-56 w-full object-contain"
+        />
+      </div>
       {caption && (
         <span className="block border-t border-[rgba(74,222,128,0.2)] px-2.5 py-1 font-mono text-[10px] text-[#22C55E]/80">
           {caption}
