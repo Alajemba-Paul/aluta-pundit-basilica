@@ -31,6 +31,7 @@ interface CaseBoardCanvasProps {
   onSelectExhibit: (exhibit: Exhibit) => void;
   onToggleLight: () => void;
   onOpenPuzzle: () => void;
+  onOpenContact: () => void;
   onDismissSpotlight: () => void;
   onToast: (message: string) => void;
 }
@@ -245,6 +246,7 @@ export function CaseBoardCanvas({
   onSelectExhibit,
   onToggleLight,
   onOpenPuzzle,
+  onOpenContact,
   onDismissSpotlight,
   onToast,
 }: CaseBoardCanvasProps) {
@@ -935,6 +937,58 @@ export function CaseBoardCanvas({
           />
           <span className="font-quote text-[26px] font-semibold leading-none text-[#991B1B]/65">
             ?
+          </span>
+        </button>
+
+        {/* ── PINNED CONTACT & SOCIALS PAPER (1372, 375) ── */}
+        <button
+          type="button"
+          aria-label="Open Contact and Social Handles"
+          onMouseEnter={() => setHoverId('contact-paper')}
+          onMouseLeave={() => setHoverId((prev) => (prev === 'contact-paper' ? null : prev))}
+          onClick={(e) => {
+            e.stopPropagation();
+            if (dragMovedRef.current > DRAG_THRESHOLD) return;
+            onOpenContact();
+          }}
+          style={{
+            left: '1372px',
+            top: '375px',
+            width: '188px',
+            zIndex: hoverId === 'contact-paper' ? 18 : 10,
+            transform:
+              hoverId === 'contact-paper'
+                ? 'rotate(-0.9deg) translateY(-4px) scale(1.015)'
+                : 'rotate(-2.2deg)',
+            opacity: isSpotlightMode ? 0.14 : 1,
+            transition:
+              'transform 200ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms cubic-bezier(0.22, 1, 0.36, 1)',
+          }}
+          className="paper-manila paper-grain paper-lift absolute flex flex-col px-3 py-2.5 text-left focus:outline-none"
+        >
+          <span
+            aria-hidden="true"
+            className="pushpin pushpin-brass absolute left-1/2 top-0.5 -translate-x-1/2 -translate-y-1/2"
+          />
+          <span className="font-mono text-[8.5px] font-semibold tracking-[0.08em] text-[#7C2D12]">
+            FILE // CONTACT
+          </span>
+          <span className="mt-1 block font-display text-[11.5px] font-bold leading-[1.2] text-[#1B140E]">
+            Contact &amp; Socials
+          </span>
+          <span className="mt-2 space-y-1.5" aria-hidden="true">
+            <span className="flex items-center gap-1.5">
+              <span className="redact-bar w-[52%]" />
+              <span className="redact-ghost flex-1" />
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span className="redact-ghost w-[28%]" />
+              <span className="redact-bar flex-1" />
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span className="redact-bar w-[44%]" />
+              <span className="redact-ghost w-[34%]" />
+            </span>
           </span>
         </button>
 

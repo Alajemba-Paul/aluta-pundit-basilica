@@ -200,6 +200,14 @@ export default function App() {
                 setContactOpen(false);
                 setPuzzleOpen(true);
               }}
+              onOpenContact={() => {
+                playPaperRustle(soundEnabled);
+                setSelectedExhibit(null);
+                setStoryboard(null);
+                setBioOpen(false);
+                setPuzzleOpen(false);
+                setContactOpen(true);
+              }}
               onDismissSpotlight={dismissSpotlight}
               onToast={showToast}
             />
