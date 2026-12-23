@@ -98,6 +98,26 @@ function computeFitView(
   };
 }
 
+function computeFitScale(vpW: number, vpH: number): number {
+  return Math.max(
+    MIN_SCALE,
+    Math.min(
+      MAX_SCALE,
+      Math.min(vpW / BOARD_SIZE.width, vpH / BOARD_SIZE.height) * 0.94,
+    ),
+  );
+}
+
+function getMinScale(vpW: number, vpH: number): number {
+  if (vpW < 768) {
+    return Math.max(
+      0.24,
+      Math.min(vpW / BOARD_SIZE.width, vpH / BOARD_SIZE.height) * 0.95,
+    );
+  }
+  return computeFitScale(vpW, vpH) * 0.95;
+}
+
 function computeHomeView(vpW: number, vpH: number): ViewState {
   if (vpW < 768) {
     return computeFitView(
@@ -109,14 +129,14 @@ function computeHomeView(vpW: number, vpH: number): ViewState {
       12,
     );
   }
-  return computeFitView(
-    { x: -24, y: -118, w: 1648, h: 1246 },
-    vpW,
-    vpH,
-    46,
-    24,
-    20,
-  );
+  const scale = computeFitScale(vpW, vpH);
+  const cx = BOARD_SIZE.width / 2;
+  const cy = BOARD_SIZE.height / 2;
+  return {
+    scale,
+    x: vpW / 2 - cx * scale,
+    y: vpH / 2 - cy * scale,
+  };
 }
 
 function computeSpotlightView(exhibit: Exhibit, vpW: number, vpH: number): ViewState {
@@ -142,27 +162,29 @@ function computeSpotlightView(exhibit: Exhibit, vpW: number, vpH: number): ViewS
 }
 
 function clampView(view: ViewState, vpW: number, vpH: number, elastic = false): ViewState {
+  const minZoom = getMinScale(vpW, vpH);
   const scale = elastic
-    ? Math.max(MIN_SCALE * 0.86, Math.min(MAX_SCALE * 1.1, view.scale))
-    : Math.max(MIN_SCALE, Math.min(MAX_SCALE, view.scale));
+    ? Math.max(minZoom * 0.92, Math.min(MAX_SCALE * 1.08, view.scale))
+    : Math.max(minZoom, Math.min(MAX_SCALE, view.scale));
   const boardW = BOARD_SIZE.width * scale;
   const boardH = BOARD_SIZE.height * scale;
-  const slack = elastic ? 110 : 0;
+  const slack = elastic ? 56 : 0;
+  const edgePad = 40;
 
-  let minX = vpW - boardW - 180;
-  let maxX = 180;
+  let minX = vpW - boardW - edgePad;
+  let maxX = edgePad;
   if (boardW < vpW) {
     const center = (vpW - boardW) / 2;
-    minX = center - 240;
-    maxX = center + 240;
+    minX = center - 48;
+    maxX = center + 48;
   }
 
-  let minY = vpH - boardH - 180;
-  let maxY = 160;
+  let minY = vpH - boardH - edgePad;
+  let maxY = edgePad;
   if (boardH < vpH) {
     const center = (vpH - boardH) / 2;
-    minY = center - 220;
-    maxY = center + 220;
+    minY = center - 48;
+    maxY = center + 48;
   }
 
   return {
@@ -372,14 +394,17 @@ export function CaseBoardCanvas({
 
     const onResize = () => {
       if (!viewportRef.current) return;
-      const clamped = clampView(
-        viewRef.current,
-        viewportRef.current.clientWidth,
-        viewportRef.current.clientHeight,
-        false,
-      );
-      viewRef.current = clamped;
-      applyTransform(clamped);
+      const w = viewportRef.current.clientWidth;
+      const h = viewportRef.current.clientHeight;
+      if (w >= 768) {
+        const fitted = computeHomeView(w, h);
+        viewRef.current = fitted;
+        applyTransform(fitted);
+      } else {
+        const clamped = clampView(viewRef.current, w, h, false);
+        viewRef.current = clamped;
+        applyTransform(clamped);
+      }
     };
     window.addEventListener('resize', onResize, { passive: true });
     return () => {
@@ -503,7 +528,8 @@ export function CaseBoardCanvas({
       const midY = (pts[0].y + pts[1].y) / 2;
       const cur = viewRef.current;
       const desiredScale = pinchRef.current.scale * (dist / pinchRef.current.dist);
-      const nextScale = Math.max(MIN_SCALE * 0.86, Math.min(MAX_SCALE * 1.1, desiredScale));
+      const minZoom = getMinScale(vpW, vpH);
+      const nextScale = Math.max(minZoom * 0.92, Math.min(MAX_SCALE * 1.08, desiredScale));
       const worldX = (pinchRef.current.midX - cur.x) / cur.scale;
       const worldY = (pinchRef.current.midY - cur.y) / cur.scale;
       const next = clampView(
@@ -575,7 +601,8 @@ export function CaseBoardCanvas({
       velocityRef.current = { vx: 0, vy: 0 };
       const cur = viewRef.current;
       const factor = e.deltaY > 0 ? 0.92 : 1.08;
-      const nextScale = Math.max(MIN_SCALE, Math.min(MAX_SCALE, cur.scale * factor));
+      const minZoom = getMinScale(vp.clientWidth, vp.clientHeight);
+      const nextScale = Math.max(minZoom, Math.min(MAX_SCALE, cur.scale * factor));
       const rect = vp.getBoundingClientRect();
       const px = e.clientX - rect.left;
       const py = e.clientY - rect.top;
